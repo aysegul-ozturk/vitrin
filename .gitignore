@@ -224,7 +224,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Veri dosyalari repoya girmez
+# Keep data files out of the repo
 data/
 *.jsonl
 *.jsonl.gz
