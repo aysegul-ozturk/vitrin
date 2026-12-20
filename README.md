@@ -1,15 +1,16 @@
 # Vitrin
 
-Vitrin, Amazon Reviews 2023 verisi üzerinde Postgres + pgvector ile çalışan, Recall@K, NDCG@K ve p95 gecikme ile ölçülen uçtan uca bir ürün arama ve öneri (retrieval) sistemidir.
+Vitrin is an end-to-end product search and recommendation (retrieval) system built on the Amazon Reviews 2023 dataset with Postgres + pgvector, evaluated with Recall@K, NDCG@K and p95 latency.
 
-## Klasörler
+## Layout
 
-| Klasör | İçerik |
+| Folder | Contents |
 |---|---|
-| `ingest/` | Ham veriyi indirme ve Postgres'e idempotent yükleme |
-| `dbt/` | dbt modelleri (raw → staging → mart) |
-| `features/` | Özellik ve embedding üretimi |
-| `eval/` | Değerlendirme (Recall@K, NDCG@K) |
-| `api/` | Servis katmanı |
-| `docs/` | Design doc ve notlar |
-| `tests/` | pytest testleri |
+| `ingest/` | Downloading raw data and loading it into Postgres idempotently |
+| `dbt/` | dbt models (raw → staging → mart) |
+| `features/` | Feature and embedding generation |
+| `eval/` | Evaluation (Recall@K, NDCG@K) |
+| `api/` | Serving layer |
+| `docs/` | Design doc and notes |
+| `notebooks/` | Exploratory analysis |
+| `tests/` | pytest tests |
