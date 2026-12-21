@@ -2,7 +2,10 @@ version: 2
 
 models:
   - name: int_interactions_kcore
-    description: First interaction per (user, product), filtered to a converged k-core.
+    description: >
+      First interaction per (user, product), filtered until no user or
+      product is below its threshold. kcore_passes = number of filtering
+      passes it took (same value on every row).
 
 unit_tests:
   - name: kcore_needs_more_than_one_pass
@@ -13,7 +16,7 @@ unit_tests:
       single-pass filter would wrongly keep the u2-p2 interaction.
     model: int_interactions_kcore
     overrides:
-      vars: {kcore_user_min: 2, kcore_item_min: 2, kcore_iterations: 5}
+      vars: {kcore_user_min: 2, kcore_item_min: 2}
     given:
       - input: ref('stg_products')
         rows:
@@ -40,7 +43,7 @@ unit_tests:
   - name: kcore_keeps_earliest_review_and_drops_unknown_products
     model: int_interactions_kcore
     overrides:
-      vars: {kcore_user_min: 1, kcore_item_min: 1, kcore_iterations: 2}
+      vars: {kcore_user_min: 1, kcore_item_min: 1}
     given:
       - input: ref('stg_products')
         rows:
@@ -53,3 +56,23 @@ unit_tests:
     expect:
       rows:
         - {user_id: u1, parent_asin: p1, rating: 5}
+
+  - name: kcore_returns_nothing_when_every_row_fails
+    description: >
+      If the thresholds remove every row, the result must be empty, not
+      the last non-empty pass.
+    model: int_interactions_kcore
+    overrides:
+      vars: {kcore_user_min: 3, kcore_item_min: 3}
+    given:
+      - input: ref('stg_products')
+        rows:
+          - {parent_asin: p1}
+          - {parent_asin: p2}
+      - input: ref('stg_reviews')
+        rows:
+          - {user_id: u1, parent_asin: p1, rating: 5, reviewed_at: '2021-01-01'}
+          - {user_id: u1, parent_asin: p2, rating: 5, reviewed_at: '2021-01-02'}
+          - {user_id: u2, parent_asin: p1, rating: 4, reviewed_at: '2021-01-03'}
+    expect:
+      rows: []

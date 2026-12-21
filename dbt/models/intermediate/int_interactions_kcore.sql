@@ -4,12 +4,15 @@
 -- 2. Drop reviews of products without metadata (they can't be served).
 -- 3. Repeatedly drop users with < kcore_user_min interactions and products
 --    with < kcore_item_min. Removing a product can push a user below the
---    threshold (and vice versa), so one pass is not enough. SQL has no
---    loop, so Jinja unrolls a fixed number of passes; the singular test
---    assert_kcore_holds fails if that number was too small.
-{%- set n_passes = var('kcore_iterations') %}
+--    threshold (and vice versa), so this runs until a pass removes nothing.
+--
+-- Step 3 is a recursive CTE: each pass (`pass_no`) receives the rows that
+-- survived the previous pass, counts per user and per product, and keeps
+-- the rows that still meet both thresholds. A pass returns rows only if it
+-- removed something; when nothing is removed it returns no rows and the
+-- recursion stops. The last pass is then the stable result.
 
-with first_interaction as (
+with recursive first_interaction as (
     select distinct on (r.user_id, r.parent_asin)
         r.user_id,
         r.parent_asin,
@@ -20,24 +23,42 @@ with first_interaction as (
     order by r.user_id, r.parent_asin, r.reviewed_at
 ),
 
-pass_0 as (
-    select * from first_interaction
+passes (user_id, parent_asin, rating, interacted_at, pass_no) as (
+    select user_id, parent_asin, rating, interacted_at, 0
+    from first_interaction
+
+    union all
+
+    select user_id, parent_asin, rating, interacted_at, pass_no + 1
+    from (
+        select *, bool_or(not meets_threshold) over () as removed_something
+        from (
+            select
+                *,
+                count(*) over (partition by user_id)     >= {{ var('kcore_user_min') }}
+                and count(*) over (partition by parent_asin) >= {{ var('kcore_item_min') }}
+                    as meets_threshold
+            from passes
+        ) as counted
+    ) as checked
+    where meets_threshold and removed_something
+),
+
+last_pass as (
+    select * from passes
+    where pass_no = (select max(pass_no) from passes)
+),
+
+-- If the last pass removed everything, the recursion stops one step early;
+-- re-checking the thresholds here returns the correct (empty) result.
+final as (
+    select *,
+        count(*) over (partition by user_id)     >= {{ var('kcore_user_min') }}
+        and count(*) over (partition by parent_asin) >= {{ var('kcore_item_min') }}
+            as meets_threshold
+    from last_pass
 )
 
-{%- for i in range(1, n_passes + 1) %},
-
-pass_{{ i }} as (
-    select prev.*
-    from pass_{{ i - 1 }} as prev
-    where prev.user_id in (
-            select user_id from pass_{{ i - 1 }}
-            group by user_id having count(*) >= {{ var('kcore_user_min') }}
-        )
-      and prev.parent_asin in (
-            select parent_asin from pass_{{ i - 1 }}
-            group by parent_asin having count(*) >= {{ var('kcore_item_min') }}
-        )
-)
-{%- endfor %}
-
-select * from pass_{{ n_passes }}
+select user_id, parent_asin, rating, interacted_at, pass_no as kcore_passes
+from final
+where meets_threshold

@@ -1,5 +1,5 @@
--- Fails (returns rows) if k-core filtering did not converge: some user or
--- product is still below its threshold. Fix: raise var kcore_iterations.
+-- Fails (returns rows) if some user or product in the final interactions
+-- is still below its k-core threshold.
 select 'user' as kind, user_id as id, count(*) as n
 from {{ ref('fct_interactions') }}
 group by user_id
