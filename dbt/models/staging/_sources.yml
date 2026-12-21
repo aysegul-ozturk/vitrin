@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Untransformed rows written by ingest/load_raw.py.
+    schema: raw
+    tables:
+      - name: reviews
+        description: One row per review; full JSON line in `payload`.
+      - name: products
+        description: One row per product (parent_asin); full JSON line in `payload`.

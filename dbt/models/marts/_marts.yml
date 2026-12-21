@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: fct_interactions
+    description: One row per (user, product) interaction in the k-core, with its split.
+    columns:
+      - name: interaction_id
+        data_tests: [unique, not_null]
+      - name: split
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [train, val, test]
+      - name: parent_asin
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: parent_asin
+
+  - name: dim_products
+    description: Full product catalog with completeness flags.
+    columns:
+      - name: parent_asin
+        data_tests: [unique, not_null]
+
+  - name: item_popularity_train
+    description: Train-only popularity, used as the first recommendation baseline.
+    columns:
+      - name: parent_asin
+        data_tests: [unique, not_null]
+
+  - name: mart_data_quality
+    description: Row counts and completeness through the pipeline, one row per metric.
+    columns:
+      - name: metric
+        data_tests: [unique, not_null]
