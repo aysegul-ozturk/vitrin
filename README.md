@@ -20,9 +20,12 @@ Vitrin is an end-to-end product search and recommendation (retrieval) system bui
 ```bash
 pip install -r requirements.txt
 make db                 # Postgres + pgvector on localhost:5433
+make download           # Video_Games review + metadata files into data/
 make load               # data/*.jsonl.gz -> raw schema (idempotent)
 make dbt                # raw -> staging -> intermediate -> marts, plus all dbt tests
 ```
+
+The dataset is the Amazon Reviews 2023 `Video_Games` category (see `docs/decisions/0001-dataset-video-games.md`). Another category: `make reset`, then `make download load dbt CATEGORY=<name>`.
 
 No real data at hand (CI, quick checks)? `make sample` writes a small synthetic set in the same format; then `make load dbt DATA_DIR=data/sample`.
 

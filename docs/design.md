@@ -18,7 +18,7 @@ Search and recommendation are usually separate systems, but both pick the best ~
 - Online (simulated): p95 latency < 150 ms
 
 ## Data
-Amazon Reviews 2023, All_Beauty. See data-notes.md. Key constraint: very sparse users (7.7% have 2+ reviews) → cold-start is the default case.
+Amazon Reviews 2023, Video_Games (switched from All_Beauty, which was too sparse after k-core; see decisions/0001-dataset-video-games.md and data-notes.md).
 
 ## Open questions
-- Is All_Beauty dense enough for personalization, or move to a larger category?
+- ~~Is All_Beauty dense enough for personalization, or move to a larger category?~~ No: moved to Video_Games (decisions/0001).

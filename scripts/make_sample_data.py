@@ -1,13 +1,14 @@
 """Generate a small SYNTHETIC dataset in the Amazon Reviews 2023 format.
 
-Used for tests and CI, where the real All_Beauty files are not available.
+Used for tests and CI, where the real category files are not available.
 It deliberately includes the messy cases the dbt layers must handle:
 - the same (user, product) reviewed more than once at different times
 - reviews whose product has no metadata (orphans)
 - prices that are null, numbers, or non-numeric strings
 - products with no images, or no image marked MAIN
 
-Usage: python scripts/make_sample_data.py [out_dir]   (default: data/sample)
+Usage: python scripts/make_sample_data.py [out_dir] [category]
+       (defaults: data/sample, Video_Games)
 """
 import gzip
 import json
@@ -38,8 +39,8 @@ def product(i: int, rng: random.Random) -> dict:
     price_roll = rng.random()
     price = None if price_roll < 0.8 else (round(rng.uniform(3, 80), 2) if price_roll < 0.95 else "—")
     return {
-        "main_category": "All Beauty",
-        "title": f"Sample beauty product {i}",
+        "main_category": "Sample",
+        "title": f"Sample product {i}",
         "average_rating": round(rng.uniform(2.5, 5.0), 1),
         "rating_number": rng.randint(1, 500),
         "features": [] if rng.random() < 0.85 else ["Gentle formula"],
@@ -55,7 +56,7 @@ def product(i: int, rng: random.Random) -> dict:
     }
 
 
-def main(out_dir: str = "data/sample") -> None:
+def main(out_dir: str = "data/sample", category: str = "Video_Games") -> None:
     rng = random.Random(SEED)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -84,10 +85,10 @@ def main(out_dir: str = "data/sample") -> None:
             "verified_purchase": rng.random() < 0.9,
         })
 
-    with gzip.open(out / "meta_All_Beauty.jsonl.gz", "wt") as f:
+    with gzip.open(out / f"meta_{category}.jsonl.gz", "wt") as f:
         for p in products:
             f.write(json.dumps(p, ensure_ascii=False) + "\n")
-    with gzip.open(out / "All_Beauty.jsonl.gz", "wt") as f:
+    with gzip.open(out / f"{category}.jsonl.gz", "wt") as f:
         for r in reviews:
             f.write(json.dumps(r) + "\n")
     print(f"wrote {len(products)} products and {len(reviews)} reviews to {out}/")

@@ -1,5 +1,5 @@
 import psycopg
-from ingest.load_raw import DATA_DIR, DSN, load
+from ingest.load_raw import DSN, load, paths
 
 def counts(conn):
     with conn.cursor() as cur:
@@ -8,7 +8,7 @@ def counts(conn):
 
 def test_loading_twice_is_idempotent():
     with psycopg.connect(DSN) as conn:
-        args = (f"{DATA_DIR}/All_Beauty.jsonl.gz", f"{DATA_DIR}/meta_All_Beauty.jsonl.gz", 1000)
+        args = (*paths(), 1000)
         load(conn, *args)
         first = counts(conn)
         load(conn, *args)
