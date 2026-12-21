@@ -1,0 +1,13 @@
+# Local profile. Run dbt from this folder:  dbt build --profiles-dir .
+vitrin:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('VITRIN_PG_HOST', 'localhost') }}"
+      port: "{{ env_var('VITRIN_PG_PORT', '5433') | int }}"
+      user: "{{ env_var('VITRIN_PG_USER', 'vitrin') }}"
+      password: "{{ env_var('VITRIN_PG_PASSWORD', 'vitrin') }}"
+      dbname: "{{ env_var('VITRIN_PG_DB', 'vitrin') }}"
+      schema: public
+      threads: 4

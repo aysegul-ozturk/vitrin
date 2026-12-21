@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_reviews
+    description: Typed reviews, exact duplicates on (user_id, parent_asin, ts_ms) removed.
+    columns:
+      - name: review_id
+        description: md5 of user_id, parent_asin and ts_ms.
+        data_tests: [unique, not_null]
+      - name: user_id
+        data_tests: [not_null]
+      - name: parent_asin
+        data_tests: [not_null]
+      - name: reviewed_at
+        data_tests: [not_null]
+
+  - name: stg_products
+    description: Typed product metadata; one row per parent_asin.
+    columns:
+      - name: parent_asin
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: stg_reviews_removes_exact_duplicates
+    description: >
+      Two rows with the same (user_id, parent_asin, ts_ms) collapse to one;
+      the same pair at a different time is a different review and stays.
+    model: stg_reviews
+    given:
+      - input: source('raw', 'reviews')
+        rows:
+          - {user_id: u1, parent_asin: p1, ts_ms: 1600000000000, payload: '{"asin": "a1", "rating": 5, "helpful_vote": 2}'}
+          - {user_id: u1, parent_asin: p1, ts_ms: 1600000000000, payload: '{"asin": "a2", "rating": 5, "helpful_vote": 0}'}
+          - {user_id: u1, parent_asin: p1, ts_ms: 1700000000000, payload: '{"asin": "a1", "rating": 4}'}
+    expect:
+      rows:
+        - {user_id: u1, parent_asin: p1, ts_ms: 1600000000000, asin: a1, helpful_vote: 2}
+        - {user_id: u1, parent_asin: p1, ts_ms: 1700000000000, asin: a1, helpful_vote: 0}
