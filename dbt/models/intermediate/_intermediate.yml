@@ -1,49 +1,20 @@
 version: 2
 
 models:
+  - name: int_first_interactions
+    description: Earliest review per (user, product); products without metadata dropped.
+    config:
+      materialized: table
+
   - name: int_interactions_kcore
     description: >
-      First interaction per (user, product), filtered until no user or
-      product is below its threshold. kcore_passes = number of filtering
-      passes it took (same value on every row).
+      int_first_interactions pruned until no user or product is below its
+      threshold (post-hook macro kcore_prune). The pruning itself is tested
+      in tests/test_kcore_prune.py; dbt unit tests don't run hooks.
 
 unit_tests:
-  - name: kcore_needs_more_than_one_pass
-    description: >
-      With user_min=2 and item_min=2: pass 1 drops p3 and u4 (one
-      interaction each). That leaves u2 and p2 with one interaction each,
-      so pass 2 drops them. Only the u1/u3 x p1/p4 block survives. A
-      single-pass filter would wrongly keep the u2-p2 interaction.
-    model: int_interactions_kcore
-    overrides:
-      vars: {kcore_user_min: 2, kcore_item_min: 2}
-    given:
-      - input: ref('stg_products')
-        rows:
-          - {parent_asin: p1}
-          - {parent_asin: p2}
-          - {parent_asin: p3}
-          - {parent_asin: p4}
-      - input: ref('stg_reviews')
-        rows:
-          - {user_id: u1, parent_asin: p1, rating: 5, reviewed_at: '2021-01-01'}
-          - {user_id: u1, parent_asin: p4, rating: 5, reviewed_at: '2021-01-02'}
-          - {user_id: u3, parent_asin: p1, rating: 4, reviewed_at: '2021-01-03'}
-          - {user_id: u3, parent_asin: p4, rating: 4, reviewed_at: '2021-01-04'}
-          - {user_id: u2, parent_asin: p2, rating: 3, reviewed_at: '2021-01-05'}
-          - {user_id: u2, parent_asin: p3, rating: 3, reviewed_at: '2021-01-06'}
-          - {user_id: u4, parent_asin: p2, rating: 3, reviewed_at: '2021-01-07'}
-    expect:
-      rows:
-        - {user_id: u1, parent_asin: p1}
-        - {user_id: u1, parent_asin: p4}
-        - {user_id: u3, parent_asin: p1}
-        - {user_id: u3, parent_asin: p4}
-
-  - name: kcore_keeps_earliest_review_and_drops_unknown_products
-    model: int_interactions_kcore
-    overrides:
-      vars: {kcore_user_min: 1, kcore_item_min: 1}
+  - name: first_interaction_is_earliest_and_known
+    model: int_first_interactions
     given:
       - input: ref('stg_products')
         rows:
@@ -56,23 +27,3 @@ unit_tests:
     expect:
       rows:
         - {user_id: u1, parent_asin: p1, rating: 5}
-
-  - name: kcore_returns_nothing_when_every_row_fails
-    description: >
-      If the thresholds remove every row, the result must be empty, not
-      the last non-empty pass.
-    model: int_interactions_kcore
-    overrides:
-      vars: {kcore_user_min: 3, kcore_item_min: 3}
-    given:
-      - input: ref('stg_products')
-        rows:
-          - {parent_asin: p1}
-          - {parent_asin: p2}
-      - input: ref('stg_reviews')
-        rows:
-          - {user_id: u1, parent_asin: p1, rating: 5, reviewed_at: '2021-01-01'}
-          - {user_id: u1, parent_asin: p2, rating: 5, reviewed_at: '2021-01-02'}
-          - {user_id: u2, parent_asin: p1, rating: 4, reviewed_at: '2021-01-03'}
-    expect:
-      rows: []
