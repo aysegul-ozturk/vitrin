@@ -229,3 +229,10 @@ data/
 *.jsonl
 *.jsonl.gz
 *.parquet
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+logs/
+dbt/.user.yml

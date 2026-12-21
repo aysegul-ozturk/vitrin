@@ -1,0 +1,36 @@
+name: vitrin
+version: "0.1.0"
+profile: vitrin
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # k-core thresholds (see docs/data-notes.md): every user needs >= 2
+  # interactions and every product >= 5, after filtering converges.
+  kcore_user_min: 2
+  kcore_item_min: 5
+  # Max filtering passes. assert_kcore_holds fails if this is too low.
+  kcore_iterations: 10
+  # Global time split. Placeholder boundaries: decide them from the
+  # per-split counts in mart_data_quality on the real data.
+  val_start: "2022-01-01"
+  test_start: "2022-07-01"
+
+models:
+  vitrin:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+flags:
+  send_anonymous_usage_stats: false
