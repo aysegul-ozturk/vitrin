@@ -14,3 +14,25 @@ Vitrin is an end-to-end product search and recommendation (retrieval) system bui
 | `docs/` | Design doc and notes |
 | `notebooks/` | Exploratory analysis |
 | `tests/` | pytest tests |
+
+## Running locally
+
+```bash
+pip install -r requirements.txt
+make db                 # Postgres + pgvector on localhost:5433
+make load               # data/*.jsonl.gz -> raw schema (idempotent)
+make dbt                # raw -> staging -> intermediate -> marts, plus all dbt tests
+```
+
+No real data at hand (CI, quick checks)? `make sample` writes a small synthetic set in the same format; then `make load dbt DATA_DIR=data/sample`.
+
+## Data layers
+
+| Schema | Models | What happens |
+|---|---|---|
+| `raw` | `reviews`, `products` | JSON lines as loaded, keyed for idempotent reloads |
+| `staging` | `stg_reviews`, `stg_products` | Typed columns, defensive casts, exact duplicates removed |
+| `intermediate` | `int_interactions_kcore` | First interaction per (user, product); products without metadata dropped; iterative k-core (users ≥ 2, products ≥ 5) |
+| `marts` | `fct_interactions`, `dim_products`, `item_popularity_train`, `mart_data_quality` | Global time split, full catalog for search, train-only popularity baseline, row counts per step |
+
+Thresholds and split dates are dbt vars in `dbt/dbt_project.yml`. `mart_data_quality` shows what each step removes; use it to choose the split dates.
