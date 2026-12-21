@@ -2,7 +2,7 @@
 # Sample data: `make sample` writes a small synthetic set to data/sample/.
 CATEGORY ?= Video_Games
 DATA_DIR ?= data
-AMAZON_URL = https://datarepo.eng.ucsd.edu/mcauley_group/data/amazon_2023/raw
+AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
 .PHONY: db download sample reset load dbt test all
 
