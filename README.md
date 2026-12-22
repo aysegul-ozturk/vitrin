@@ -23,6 +23,7 @@ make db                 # Postgres + pgvector on localhost:5433
 make download           # Video_Games review + metadata files into data/
 make load               # data/*.jsonl.gz -> raw schema (idempotent)
 make dbt                # raw -> staging -> intermediate -> marts, plus all dbt tests
+make eval               # popularity baseline on the validation split
 ```
 
 The dataset is the Amazon Reviews 2023 `Video_Games` category (see `docs/decisions/0001-dataset-video-games.md`). Another category: `make reset`, then `make download load dbt CATEGORY=<name>`.
@@ -39,3 +40,7 @@ No real data at hand (CI, quick checks)? `make sample` writes a small synthetic 
 | `marts` | `fct_interactions`, `dim_products`, `item_popularity_train`, `mart_data_quality` | Global time split, full catalog for search, train-only popularity baseline, row counts per step |
 
 Thresholds and split dates are dbt vars in `dbt/dbt_project.yml`. `mart_data_quality` shows what each step removes; use it to choose the split dates.
+
+## Evaluation
+
+Time-based split, binary relevance, history items excluded, warm and cold users reported separately. Metrics: Recall@K, NDCG@K, Hit@K, catalog coverage (K = 10, 50, 100). Details in `docs/evaluation.md`.

@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: db download sample reset load dbt test all
+.PHONY: db download sample reset load dbt eval test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -25,6 +25,11 @@ load:      ## load raw files into the raw schema (idempotent)
 
 dbt:       ## build staging, intermediate and marts, and run all dbt tests
 	cd dbt && dbt build --profiles-dir .
+
+MODEL ?= popularity
+SPLIT ?= val
+eval:      ## evaluate MODEL on SPLIT (val or test); writes results/
+	python -m eval.run --model $(MODEL) --split $(SPLIT)
 
 test:      ## python tests
 	VITRIN_CATEGORY=$(CATEGORY) VITRIN_DATA_DIR=$(DATA_DIR) python -m pytest -q
