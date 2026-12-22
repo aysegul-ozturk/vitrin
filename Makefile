@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: db download sample reset load dbt eval test all
+.PHONY: db download sample reset load dbt eval index search label eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -30,6 +30,18 @@ MODEL ?= popularity
 SPLIT ?= val
 eval:      ## evaluate MODEL on SPLIT (val or test); writes results/
 	python -m eval.run --model $(MODEL) --split $(SPLIT)
+
+index:     ## build the BM25 search index from marts.dim_products
+	python -m search.bm25 build
+
+search:    ## try a query: make search Q="zelda switch"
+	python -m search.bm25 query "$(Q)"
+
+label:     ## hand-label search results for eval/search_queries.txt
+	python -m eval.label_search
+
+eval-search: ## score search systems against eval/search_judgments.csv
+	python -m eval.search_run
 
 test:      ## python tests
 	VITRIN_CATEGORY=$(CATEGORY) VITRIN_DATA_DIR=$(DATA_DIR) python -m pytest -q

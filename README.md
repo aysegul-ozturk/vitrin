@@ -24,6 +24,8 @@ make download           # Video_Games review + metadata files into data/
 make load               # data/*.jsonl.gz -> raw schema (idempotent)
 make dbt                # raw -> staging -> intermediate -> marts, plus all dbt tests
 make eval               # popularity baseline on the validation split
+make index              # BM25 search index over the catalog
+make search Q="zelda switch"
 ```
 
 The dataset is the Amazon Reviews 2023 `Video_Games` category (see `docs/decisions/0001-dataset-video-games.md`). Another category: `make reset`, then `make download load dbt CATEGORY=<name>`.

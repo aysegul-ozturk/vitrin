@@ -1,0 +1,60 @@
+# Search test queries, one per line. Lines starting with # are ignored.
+# DRAFT: edit, delete or add queries before labelling; aim for ~50 you can
+# judge confidently. Keep a mix of the types below so results can be
+# reported per type later.
+#
+# --- specific title (navigational)
+zelda breath of the wild
+mario kart 8 deluxe
+animal crossing new horizons
+god of war ps4
+the last of us part 2
+minecraft xbox one
+pokemon sword
+red dead redemption 2
+call of duty modern warfare
+elden ring ps5
+# --- title + platform
+spider-man ps5
+fifa 22 xbox series x
+super smash bros ultimate switch
+halo infinite
+gran turismo 7
+# --- accessory / hardware
+switch pro controller
+ps5 dualsense controller
+xbox wireless headset
+gaming headset with mic for ps4
+nintendo switch carrying case
+joy-con charging dock
+memory card for switch
+ps4 controller charger
+gaming mouse rgb
+mechanical keyboard for gaming
+# --- category or genre (broad)
+horror games
+racing game for kids
+co-op games for two players
+open world rpg
+fighting games switch
+sports games
+# --- attribute / need
+wireless controller for pc
+headset for xbox series x without wires
+screen protector nintendo switch lite
+steering wheel for racing games
+vr headset games
+# --- retro / older platforms
+gameboy advance games
+nintendo 64 controller
+ps2 memory card
+wii remote
+nintendo ds lite charger
+# --- misspellings and shorthand
+zelda botw
+pokmon scarlet
+spiderman miles morales
+cod black ops
+gta 5 ps4
+# --- vague
+gift for 10 year old gamer

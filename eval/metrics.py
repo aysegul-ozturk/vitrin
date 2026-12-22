@@ -55,3 +55,28 @@ def catalog_coverage(all_recommendations: Iterable[Sequence[str]], k: int, catal
     for recs in all_recommendations:
         shown.update(recs[:k])
     return len(shown) / catalog_size
+
+
+def graded_ndcg_at_k(ranked: Sequence[str], grades: dict[str, int], k: int) -> float:
+    """NDCG with graded relevance (used for search).
+
+    grades: item -> 0 (not relevant), 1 (partly relevant), 2 (exactly right).
+    Gain is 2**grade - 1, so an exact match (3) is worth three times a
+    partial one (1). Items without a grade count as 0.
+    """
+    def gain(g):
+        return 2 ** g - 1
+
+    dcg = sum(gain(grades.get(item, 0)) / math.log2(rank + 1)
+              for rank, item in enumerate(ranked[:k], start=1))
+    ideal = sorted((g for g in grades.values() if g > 0), reverse=True)[:k]
+    idcg = sum(gain(g) / math.log2(rank + 1) for rank, g in enumerate(ideal, start=1))
+    return dcg / idcg if idcg > 0 else 0.0
+
+
+def reciprocal_rank(ranked: Sequence[str], relevant: set[str], k: int) -> float:
+    """1 / rank of the first relevant item in the top k, or 0."""
+    for rank, item in enumerate(ranked[:k], start=1):
+        if item in relevant:
+            return 1 / rank
+    return 0.0

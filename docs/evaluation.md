@@ -33,3 +33,14 @@ Use **val** while developing and choosing settings. Run **test** only to report 
 | Model | Idea |
 |---|---|
 | `popularity` | Most interacted-with products in train, minus what the user has already seen |
+
+## Search evaluation
+
+Search is judged by hand, because the dataset has no real search queries.
+
+1. **Queries** live in `eval/search_queries.txt` (about 50, mixed types: exact titles, title + platform, accessories, broad genres, attributes, retro, misspellings).
+2. **Labelling:** `make label` shows the top 20 results for each query and asks for a grade: 2 = exactly what was asked for, 1 = related (right franchise, wrong platform; right kind of accessory, wrong console), 0 = not relevant. Answers are saved to `eval/search_judgments.csv` after each one.
+3. **Pooling:** the labelling tool collects results from every search system, so when dense or hybrid search is added, `make label` only asks about products not judged yet. All systems are then scored on the same judgments.
+4. **Scoring:** `make eval-search` reports NDCG@10 (graded), Recall@50, MRR@10 and Judged@10. Unjudged results count as not relevant; Judged@10 shows how much of the top 10 was actually labelled, so a system with a low value is being scored pessimistically.
+
+These are a single person's judgments on ~50 queries: good for comparing systems, not a precise absolute number. Later the same queries can be labelled by an LLM and checked against these human labels (week 11).
