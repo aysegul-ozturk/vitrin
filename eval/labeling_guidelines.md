@@ -11,8 +11,8 @@ Grades used in `eval/search_judgments.csv`:
 ## Rules by query type
 
 **Specific game ("red dead redemption 2", "the last of us part 2")**
-- 2: the game itself in any edition, region, physical or digital, renewed; a game-only bundle that contains it (e.g. a two-game pack).
-- 1: console bundles that include the game (the console is the main item); DLC, season passes, in-game currency; steelbook or case only; themed accessories and merchandise; other games in the same series.
+- 2: the game itself in any edition, region, physical or digital, renewed; any bundle that contains the game, including console bundles (revised after the human audit: the buyer does get the game).
+- 1: DLC, season passes, in-game currency; steelbook or case only; themed accessories and merchandise; other games in the same series.
 - 0: unrelated products.
 
 **Series name shared by several games ("god of war ps4", "call of duty modern warfare", "spider-man ps5")**
@@ -32,6 +32,8 @@ Grades used in `eval/search_judgments.csv`:
 **Genre or need ("horror games", "co-op games for two players", "open world rpg")**
 - 2: a video game that fits, on any platform.
 - 1: a board or tabletop game that fits, related merchandise, games that only partly fit.
+- Platform-specific genre queries ("fighting games switch"): genre accessories for another platform are 1, not 0 (revised after the audit).
+- "open world" means a game marketed and played as open world; a non-linear 2D game does not count.
 - 0: non-game items (books, posters) and games that do not fit.
 - "racing game for kids": steering-wheel attachments are 1 (they are for racing games but are not a game).
 
@@ -48,3 +50,11 @@ Grades used in `eval/search_judgments.csv`:
 - Judgments were made from the title, store and first feature lines only.
 - Duplicate listings of the same product get the same grade.
 - Five queries have no grade-2 result in the BM25 top 10 (gran turismo 7, ps5 dualsense controller, racing game for kids, zelda botw, pokmon scarlet); these are the clearest BM25 failures.
+
+## Revision history
+
+1. First pass: 460 judgments made with an LLM from `eval/search_pool.csv`.
+2. Human audit of 51 random judgments (`eval/search_audit.csv`): exact agreement 63%, relevant-vs-not 94%. Most disagreements were the human grading 2 where the LLM graded 1.
+3. Rules revised after discussing the disagreements: console bundles containing the game became 2; genre accessories for the wrong platform became 1; Dex dropped to 0 for "open world rpg". Accessories of the searched item (a charger for "ps5 dualsense controller", a decal for "zelda botw") stay 1 on purpose: if they counted as the target, the metric could not see the main BM25 failure, accessories outranking the product itself. 27 judgments changed. Agreement with the same 51 human grades is now 75% exact and 100% relevant-vs-not.
+
+Because the rules were revised after seeing the audit, the 75% is optimistic. A fresh audit on judgments the human has not seen yet (`python -m eval.audit_labels` skips already audited pairs) gives an unbiased estimate.

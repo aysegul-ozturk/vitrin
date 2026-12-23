@@ -1,6 +1,6 @@
 query,parent_asin,llm_grade,human_grade
 gta 5 ps4,B01AGX8U1Q,1,1
-open world rpg,B08GTGW93M,2,0
+open world rpg,B08GTGW93M,0,0
 gameboy advance games,B00181K3ZC,1,2
 mechanical keyboard for gaming,B07DRT1Y4L,2,2
 racing game for kids,B002F87WFG,1,2
@@ -28,7 +28,7 @@ screen protector nintendo switch lite,B07Y1ZSB83,2,2
 gaming mouse rgb,B08PC1TN3P,1,2
 horror games,B01DZGUCTO,2,2
 gta 5 ps4,B00PXWDYDU,2,1
-god of war ps4,B07B44P67Q,1,2
+god of war ps4,B07B44P67Q,2,2
 sports games,B003ZW9TC0,1,2
 halo infinite,B085DS9XNX,2,2
 pokemon sword,B08DDJ4LLF,2,2
@@ -37,16 +37,16 @@ zelda botw,B076RR25V3,1,2
 cod black ops,B00ACMO8AO,1,2
 pokemon sword,B07QT9SRL7,1,1
 the last of us part 2,B07DLS9N8V,2,2
-fighting games switch,B08MBHXVPX,0,1
+fighting games switch,B08MBHXVPX,1,1
 vr headset games,B07T7TZWTR,2,2
 horror games,B086DGKSZJ,2,2
 co-op games for two players,B001CH80VG,2,2
 vr headset games,B09K6DN75F,1,2
 gran turismo 7,B000ENN9AQ,1,2
-fighting games switch,B00TKLFES8,0,1
-mario kart 8 deluxe,B07KL85W67,1,2
+fighting games switch,B00TKLFES8,1,1
+mario kart 8 deluxe,B07KL85W67,2,2
 sports games,B00523TV8W,2,2
 nintendo switch carrying case,B07B4VQ3L4,2,2
 xbox wireless headset,B003O6EEN6,2,2
 animal crossing new horizons,B0947FG5GF,1,1
-minecraft xbox one,B07KL9DGCN,1,2
+minecraft xbox one,B07KL9DGCN,2,2
