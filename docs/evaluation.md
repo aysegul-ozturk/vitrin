@@ -108,10 +108,23 @@ Findings:
 - **The first-round BM25 score was inflated by single-system pooling.** With every system's top 10 judged, BM25's NDCG@10 fell from 0.91 to 0.71.
 - **Dense retrieval beats BM25 by +0.15 NDCG@10**, most on accessories (keyword-stuffed accessory titles no longer outrank the product), misspellings (0.51 to 0.85) and genres.
 - **Genre queries need the description**: title-only vectors score 0.63, full-text vectors 0.92; genre is rarely in the title.
-- **The image adds a small, consistent gain in full-catalog search**: +0.053 on title vectors and +0.031 on full-text vectors, largest on title queries (0.765 to 0.911). The IEEE BigData paper found no clear gain from images when an LLM ranked five candidates; the settings differ (thousands of candidates vs five plausible ones). A possible but unverified reason for the title-query gain is CLIP reading the title printed on the box art.
+- **The image helps only when the text is thin.** Title vectors + image: +0.053 (p = 0.048); full-text vectors + image: +0.030 (p = 0.29, not significant). When descriptions and features are available, the photo adds little, which agrees with the IEEE BigData paper's finding that images gave no clear gain over text. With titles only, the image fills part of the gap, most on title queries. A possible but unverified reason is CLIP reading the title printed on the box art.
 - **CLIP alone is weak on genres and attributes** (0.48, 0.62) but strong on misspellings (0.88).
 - **Hybrid (RRF) has the best Recall@50 but not the best ranking**: BM25's accessory matches enter the top 10. It is a good candidate generator for a re-ranker.
 - **Platform-specific queries still favour keyword matching** ("ps5", "xbox series x").
 - **Known failure**: abbreviations no system knows ("zelda botw") and proper nouns with a common meaning ("elden ring ps5" brings rings in dense and CLIP).
 
-Caveats: 47 queries is a small sample, and differences around 0.03 need the paired randomization test that `make eval-search` now prints. Genre (6) and vague (1) rows are too small to read on their own. Judgments come from an LLM with 82% exact agreement with a human.
+Paired randomization test on per-query NDCG@10 (10,000 trials, two-sided):
+
+| baseline | candidate | difference | p-value |
+|---|---|---|---|
+| bm25 | bm25_pop | +0.020 | 0.010 |
+| bm25 | dense_full | +0.145 | 0.002 |
+| dense_title | dense_full | +0.060 | 0.103 |
+| dense_title | fusion_title_image | +0.053 | 0.048 |
+| dense_full | fusion_full_image | +0.030 | 0.289 |
+| dense_full | hybrid | -0.039 | 0.077 |
+
+Six comparisons were fixed in advance. With a Bonferroni correction (0.05 / 6 = 0.0083) only dense vs BM25 is significant; popularity (0.010) and the image on title vectors (0.048) are suggestive, not established. The full-text gain over titles (+0.060) comes almost entirely from the six genre queries and is not significant overall.
+
+Caveats: 47 queries is a small sample. Genre (6) and vague (1) rows are too small to read on their own. Judgments come from an LLM with 82% exact agreement with a human.
