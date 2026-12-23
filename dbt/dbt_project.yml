@@ -13,8 +13,8 @@ vars:
   # interactions and every product >= 5, after filtering converges.
   kcore_user_min: 2
   kcore_item_min: 5
-  # Global time split. Placeholder boundaries: decide them from the
-  # per-split counts in mart_data_quality on the real data.
+  # Global time split, chosen from quarterly counts on Video_Games
+  # (see docs/evaluation.md).
   val_start: "2022-10-01"
   test_start: "2023-01-01"
 
