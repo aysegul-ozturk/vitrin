@@ -35,7 +35,12 @@ def load_vectors(conn, table, ids, vectors, schema=SCHEMA):
     with conn.cursor() as cur, cur.copy(f"copy {schema}.{table} (parent_asin, embedding) from stdin") as copy:
         for asin, vec in zip(ids, vectors):
             copy.write_row((asin, to_pgvector(vec)))
-    conn.execute("set maintenance_work_mem = '1GB'")
+    # A parallel HNSW build keeps the graph in shared memory, and Docker
+    # gives containers only 64 MB of /dev/shm by default ("could not resize
+    # shared memory segment ... No space left on device"). Build serially:
+    # the graph for ~137k vectors fits in 512 MB of local memory.
+    conn.execute("set max_parallel_maintenance_workers = 0")
+    conn.execute("set maintenance_work_mem = '512MB'")
     conn.execute(
         f"create index on {schema}.{table} using hnsw (embedding vector_cosine_ops) "
         "with (m = 16, ef_construction = 64)"
