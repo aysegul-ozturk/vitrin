@@ -9,6 +9,8 @@ can be compared with images directly.
 All vectors are L2-normalised, so cosine similarity = dot product.
 Heavy libraries are imported only when an encoder is created.
 """
+import os
+
 import numpy as np
 
 TEXT_MODEL = "BAAI/bge-small-en-v1.5"
@@ -16,10 +18,29 @@ BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 CLIP_MODEL = ("ViT-B-32", "laion2b_s34b_b79k")
 
 
-def best_device():
+def mps_works():
+    """MPS can be 'available' and still fail: PyTorch builds whose Metal
+    kernels need a newer macOS raise on the first embedding lookup
+    ("... language version 3.2 which is incompatible with this OS")."""
     import torch
 
-    if torch.backends.mps.is_available():
+    if not torch.backends.mps.is_available():
+        return False
+    try:
+        table = torch.nn.Embedding(4, 2).to("mps")
+        table(torch.tensor([1, 2], device="mps")).sum().item()
+        return True
+    except RuntimeError:
+        return False
+
+
+def best_device():
+    """VITRIN_DEVICE=cpu|mps|cuda overrides the automatic choice."""
+    import torch
+
+    if os.environ.get("VITRIN_DEVICE"):
+        return os.environ["VITRIN_DEVICE"]
+    if mps_works():
         return "mps"
     if torch.cuda.is_available():
         return "cuda"
@@ -32,7 +53,9 @@ class TextEncoder:
     def __init__(self, model_name=TEXT_MODEL, device=None, max_seq_length=256):
         from sentence_transformers import SentenceTransformer
 
-        self.model = SentenceTransformer(model_name, device=device or best_device())
+        device = device or best_device()
+        print(f"text encoder on {device}")
+        self.model = SentenceTransformer(model_name, device=device)
         self.model.max_seq_length = max_seq_length
 
     def encode_docs(self, texts, batch_size=128, show_progress=True):
@@ -54,6 +77,7 @@ class ClipEncoder:
 
         self.torch = torch
         self.device = device or best_device()
+        print(f"CLIP encoder on {self.device}")
         self.model, _, self.preprocess = open_clip.create_model_and_transforms(model[0], pretrained=model[1])
         self.model = self.model.to(self.device).eval()
         self.tokenizer = open_clip.get_tokenizer(model[0])
