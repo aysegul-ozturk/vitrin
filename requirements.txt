@@ -5,6 +5,9 @@ pytest>=8
 bm25s>=0.2,<0.4
 numpy>=1.26
 pillow>=10
+# macOS 14 (Sonoma): newer torch builds need macOS 15 for the Apple GPU
+# (MPS) and fall back to the CPU here; pin `pip install "torch==2.11.*" torchvision`
+# to keep MPS. embed/encoders.py detects a broken MPS and uses the CPU.
 torch>=2.2
 sentence-transformers>=3.0,<6
 open_clip_torch>=2.24
