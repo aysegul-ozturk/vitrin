@@ -65,3 +65,15 @@ def test_evaluate_search_uses_grades(engine):
     summary, per_query = evaluate_search(engine, judgments)
     assert summary["queries"] == 1  # queries without any relevant product are skipped
     assert per_query["zelda switch"]["mrr@10"] == 1.0
+
+
+def test_audit_agreement():
+    from eval.audit_labels import agreement
+
+    rows = [
+        {"llm_grade": "2", "human_grade": "2"},
+        {"llm_grade": "2", "human_grade": "1"},
+        {"llm_grade": "0", "human_grade": "1"},
+        {"llm_grade": "0", "human_grade": "0"},
+    ]
+    assert agreement(rows) == {"n": 4, "exact": 0.5, "relevant_vs_not": 0.75}

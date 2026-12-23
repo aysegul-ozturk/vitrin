@@ -44,4 +44,6 @@ Search is judged by hand, because the dataset has no real search queries.
 3. **Pooling:** the labelling tool collects results from every search system, so when dense or hybrid search is added, `make label` only asks about products not judged yet. All systems are then scored on the same judgments.
 4. **Scoring:** `make eval-search` reports NDCG@10 (graded), Recall@50, MRR@10 and Judged@10. Unjudged results count as not relevant; Judged@10 shows how much of the top 10 was actually labelled, so a system with a low value is being scored pessimistically.
 
-These are a single person's judgments on ~50 queries: good for comparing systems, not a precise absolute number. Later the same queries can be labelled by an LLM and checked against these human labels (week 11).
+**Who labels:** labelling ~500 results by hand was too slow, so the judgments were produced with an LLM (Claude) from an exported pool (`python -m eval.export_pool` → `eval/search_pool.csv`), following the grading rules above. A random sample is then graded by hand without seeing the LLM grade (`python -m eval.audit_labels`, saved to `eval/search_audit.csv`) and the agreement rate is reported next to the search results. Any later LLM judge (week 11) is compared against these human audit grades, not against the LLM labels.
+
+These are judgments on ~50 queries: good for comparing systems, not a precise absolute number. Later the same queries can be labelled by an LLM and checked against these human labels (week 11).
