@@ -2,6 +2,7 @@
 
     python -m eval.audit_labels            # 50 random judgments
     python -m eval.audit_labels --n 30
+    python -m eval.audit_labels --pool     # only pairs in eval/search_pool.csv
 
 The judgments in eval/search_judgments.csv were produced with an LLM. This
 tool shows a random sample WITHOUT the existing grade, asks for your own
@@ -41,10 +42,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--n", type=int, default=50)
     parser.add_argument("--seed", type=int, default=13)
+    parser.add_argument("--pool", action="store_true",
+                        help="sample only judgments of the latest pool (eval/search_pool.csv), "
+                             "i.e. the newest labelling round")
     args = parser.parse_args()
 
     done = {(r["query"], r["parent_asin"]) for r in read_rows(AUDIT_FILE)}
     candidates = [r for r in read_rows(JUDGMENTS_FILE) if (r["query"], r["parent_asin"]) not in done]
+    if args.pool:
+        latest = {(r["query"], r["parent_asin"]) for r in read_rows("eval/search_pool.csv")}
+        candidates = [r for r in candidates if (r["query"], r["parent_asin"]) in latest]
     random.Random(args.seed).shuffle(candidates)
 
     new_file = not AUDIT_FILE.exists()

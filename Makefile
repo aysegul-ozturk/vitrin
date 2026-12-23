@@ -59,8 +59,8 @@ search:    ## try a query: make search Q="zelda switch" S=dense_full
 export-pool: ## write unjudged results of all systems to eval/search_pool.csv
 	python -m eval.export_pool
 
-audit:     ## hand-grade a random sample of the judgments
-	python -m eval.audit_labels
+audit:     ## hand-grade a random sample of the newest judgments
+	python -m eval.audit_labels --pool
 
 label:     ## hand-label search results for eval/search_queries.txt
 	python -m eval.label_search
