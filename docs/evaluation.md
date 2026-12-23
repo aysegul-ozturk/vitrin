@@ -3,6 +3,7 @@
 ## Setup
 
 - **Split:** global by time (`val_start`, `test_start` in `dbt/dbt_project.yml`). Models learn from the past and are scored on the future; a random split would leak future interactions into training.
+  Video_Games: train < 2022-10-01, val = 2022 Q4 (~51k interactions), test = 2023-01-01 onward (~74k). Activity drops sharply after 2023 Q1 (the crawl ends in autumn 2023, and k-core removes users who arrived late with few reviews), so test is mostly 2023 Q1; the dates were picked so val and test are of similar size and test is the most recent data.
 - **Who is scored:** every user with at least one interaction in the evaluated split.
 - **Ground truth:** the set of products that user interacted with in that split (binary relevance).
 - **History:** everything before the split (train for val; train + val for test). History items are removed from that user's recommendations.
