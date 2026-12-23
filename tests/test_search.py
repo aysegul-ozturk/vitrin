@@ -77,3 +77,15 @@ def test_audit_agreement():
         {"llm_grade": "0", "human_grade": "0"},
     ]
     assert agreement(rows) == {"n": 4, "exact": 0.5, "relevant_vs_not": 0.75}
+
+
+def test_paired_randomization_test():
+    from eval.search_run import paired_randomization_test
+
+    same = [0.5, 0.6, 0.7, 0.8]
+    diff, p = paired_randomization_test(same, same, trials=500)
+    assert diff == 0 and p == 1.0
+    a = [0.2] * 30
+    b = [0.8] * 30
+    diff, p = paired_randomization_test(a, b, trials=2000)
+    assert diff == pytest.approx(0.6) and p < 0.01

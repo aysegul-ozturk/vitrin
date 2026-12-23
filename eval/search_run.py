@@ -22,6 +22,50 @@ from eval.search_judgments import read_judgments, read_query_types
 
 METRICS = ("ndcg@10", "recall@50", "mrr@10", "judged@10")
 
+# (baseline, candidate) pairs tested for significance; each answers one question
+COMPARISONS = [
+    ("bm25", "bm25_pop"),                   # does popularity help keyword search?
+    ("bm25", "dense_full"),                 # dense vs keyword
+    ("dense_title", "dense_full"),          # does richer text help?
+    ("dense_title", "fusion_title_image"),  # does the image help? (paper: title vs image+title)
+    ("dense_full", "fusion_full_image"),    # does the image help on top of full text?
+    ("dense_full", "hybrid"),               # does adding BM25 help dense?
+]
+
+
+def paired_randomization_test(a, b, trials=10000, seed=0):
+    """Two-sided p-value for mean(b - a) over paired per-query scores.
+
+    Under the null hypothesis the two systems are exchangeable, so each
+    query's pair of scores is swapped with probability 1/2. The p-value is
+    the share of random swaps whose mean difference is at least as large
+    in absolute value as the observed one (Smucker et al., CIKM 2007).
+    """
+    import random
+
+    diffs = [y - x for x, y in zip(a, b)]
+    if not diffs:
+        return 0.0, 1.0
+    observed = sum(diffs) / len(diffs)
+    rng = random.Random(seed)
+    extreme = 0
+    for _ in range(trials):
+        total = sum(d if rng.random() < 0.5 else -d for d in diffs)
+        if abs(total / len(diffs)) >= abs(observed) - 1e-12:
+            extreme += 1
+    return observed, (extreme + 1) / (trials + 1)
+
+
+def significance(report, metric="ndcg@10"):
+    rows = []
+    for base, cand in COMPARISONS:
+        if base in report and cand in report:
+            qa, qb = report[base]["per_query"], report[cand]["per_query"]
+            queries = sorted(set(qa) & set(qb))
+            diff, p = paired_randomization_test([qa[q][metric] for q in queries], [qb[q][metric] for q in queries])
+            rows.append((base, cand, diff, p))
+    return rows
+
 
 def evaluate_search(engine, judgments):
     per_query = {}
@@ -89,6 +133,11 @@ def main():
         summary, per_query = evaluate_search(systems[name], judgments)
         report[name] = {"summary": summary, "by_type": by_type(per_query, types), "per_query": per_query}
     md = to_markdown(report, types_order)
+    sig = significance(report)
+    if sig:
+        md += ("\n### Paired randomization test, NDCG@10 (10,000 trials)\n\n"
+               "| baseline | candidate | difference | p-value |\n|---|---|---|---|\n")
+        md += "".join(f"| {a} | {b} | {d:+.4f} | {p:.4f} |\n" for a, b, d, p in sig)
     print(md)
     out = Path("results")
     out.mkdir(exist_ok=True)

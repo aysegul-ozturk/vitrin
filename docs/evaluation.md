@@ -68,3 +68,50 @@ alpha and beta were fixed before looking at results. Tuning them on the same 46 
 **Pooling round 2.** New systems return products that BM25 never did, so their top 10 is partly unjudged (Judged@10 below 1). Before comparing systems: `make export-pool` writes every unjudged result to `eval/search_pool.csv` (with the systems that found it), the new results are labelled with the same guidelines, and a fresh human audit is run on judgments the human has not seen (`make audit` skips audited pairs). Because the judgment pool grows, BM25's NDCG will fall: products it missed now count in the ideal ranking.
 
 Results are reported overall and per query type (the `# --- type` headers in `eval/search_queries.txt`), since an overall average can hide differences between, for example, navigational and misspelled queries.
+
+### Week 5 results (Video_Games, 47 queries, 1,816 judgments)
+
+Label quality (human audit, grades hidden from the auditor):
+
+| Audit | Pairs | Exact agreement | Relevant vs not |
+|---|---|---|---|
+| Round 1, before rule revision | 51 | 63% | 94% |
+| Round 1, after rule revision (optimistic: rules revised after seeing these) | 51 | 75% | 100% |
+| Round 2, new judgments only (unbiased) | 50 | 82% | 96% |
+
+Most disagreements are the human grading accessories of the searched item as 2 where the rules say 1.
+
+| system | ndcg@10 | recall@50 | mrr@10 |
+|---|---|---|---|
+| bm25 | 0.710 | 0.512 | 0.654 |
+| bm25_pop | 0.731 | 0.525 | 0.697 |
+| dense_title | 0.796 | 0.557 | 0.838 |
+| dense_full | 0.855 | 0.575 | 0.898 |
+| clip_image | 0.727 | 0.471 | 0.712 |
+| fusion_title_image | 0.849 | 0.596 | 0.894 |
+| fusion_full_image | **0.886** | 0.624 | **0.904** |
+| hybrid | 0.817 | **0.707** | 0.802 |
+
+NDCG@10 by query type:
+
+| system | title (10) | title+platform (5) | accessory (10) | genre (6) | attribute (5) | retro (5) | misspelling (5) | vague (1) |
+|---|---|---|---|---|---|---|---|---|
+| bm25 | 0.707 | 0.797 | 0.736 | 0.622 | 0.774 | 0.864 | 0.509 | 0.505 |
+| dense_title | 0.746 | 0.759 | 0.911 | 0.628 | 0.777 | 0.925 | 0.803 | 0.723 |
+| dense_full | 0.765 | 0.775 | 0.949 | 0.922 | 0.814 | 0.899 | 0.846 | 0.853 |
+| clip_image | 0.792 | 0.671 | 0.815 | 0.477 | 0.615 | 0.727 | 0.878 | 0.779 |
+| fusion_full_image | 0.911 | 0.840 | 0.924 | 0.863 | 0.741 | 0.909 | 0.930 | 1.000 |
+| hybrid | 0.739 | 0.820 | 0.887 | 0.870 | 0.793 | 0.921 | 0.722 | 0.625 |
+
+Findings:
+
+- **The first-round BM25 score was inflated by single-system pooling.** With every system's top 10 judged, BM25's NDCG@10 fell from 0.91 to 0.71.
+- **Dense retrieval beats BM25 by +0.15 NDCG@10**, most on accessories (keyword-stuffed accessory titles no longer outrank the product), misspellings (0.51 to 0.85) and genres.
+- **Genre queries need the description**: title-only vectors score 0.63, full-text vectors 0.92; genre is rarely in the title.
+- **The image adds a small, consistent gain in full-catalog search**: +0.053 on title vectors and +0.031 on full-text vectors, largest on title queries (0.765 to 0.911). The IEEE BigData paper found no clear gain from images when an LLM ranked five candidates; the settings differ (thousands of candidates vs five plausible ones). A possible but unverified reason for the title-query gain is CLIP reading the title printed on the box art.
+- **CLIP alone is weak on genres and attributes** (0.48, 0.62) but strong on misspellings (0.88).
+- **Hybrid (RRF) has the best Recall@50 but not the best ranking**: BM25's accessory matches enter the top 10. It is a good candidate generator for a re-ranker.
+- **Platform-specific queries still favour keyword matching** ("ps5", "xbox series x").
+- **Known failure**: abbreviations no system knows ("zelda botw") and proper nouns with a common meaning ("elden ring ps5" brings rings in dense and CLIP).
+
+Caveats: 47 queries is a small sample, and differences around 0.03 need the paired randomization test that `make eval-search` now prints. Genre (6) and vague (1) rows are too small to read on their own. Judgments come from an LLM with 82% exact agreement with a human.
