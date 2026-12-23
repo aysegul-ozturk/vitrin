@@ -42,5 +42,13 @@ select
         order by (img ->> 'variant' = 'MAIN') desc nulls last, pos
         limit 1
     )                                                       as image_url,
+    -- Same image, ~500px "large" variant: enough for CLIP (224px) and a
+    -- fraction of the download size of hi_res.
+    (
+        select coalesce(img ->> 'large', img ->> 'hi_res')
+        from jsonb_array_elements(images) with ordinality as t(img, pos)
+        order by (img ->> 'variant' = 'MAIN') desc nulls last, pos
+        limit 1
+    )                                                       as image_url_large,
     jsonb_array_length(images)                              as n_images
 from typed

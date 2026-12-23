@@ -47,3 +47,24 @@ Search is judged by hand, because the dataset has no real search queries.
 **Who labels:** labelling ~500 results by hand was too slow, so the judgments were produced with an LLM (Claude) from an exported pool (`python -m eval.export_pool` → `eval/search_pool.csv`), following the grading rules above and the detailed rules in `eval/labeling_guidelines.md`. A random sample is then graded by hand without seeing the LLM grade (`python -m eval.audit_labels`, saved to `eval/search_audit.csv`) and the agreement rate is reported next to the search results. Any later LLM judge (week 11) is compared against these human audit grades, not against the LLM labels.
 
 These are judgments on ~50 queries: good for comparing systems, not a precise absolute number. Later the same queries can be labelled by an LLM and checked against these human labels (week 11).
+
+## Week 5: dense, multimodal and hybrid search
+
+Systems compared (`make systems` lists the ones that are ready; see `search/systems.py`):
+
+| System | What it tests |
+|---|---|
+| bm25 | keyword baseline |
+| bm25_pop | BM25 top 100 re-ranked with Amazon rating counts (beta = 0.3): does popularity fix accessories outranking the product? |
+| dense_title | bge-small vectors of the title only (the paper's "title only" input) |
+| dense_full | bge-small vectors of title + brand + features + description |
+| clip_image | CLIP: query text vs product photo |
+| fusion_title_image | dense_title + clip_image, alpha = 0.5 (the paper's "image + title") |
+| fusion_full_image | dense_full + clip_image, alpha = 0.5 |
+| hybrid | Reciprocal Rank Fusion of bm25 and dense_full |
+
+alpha and beta were fixed before looking at results. Tuning them on the same 46 queries would overfit; a sensitivity check can be reported separately, clearly marked as such.
+
+**Pooling round 2.** New systems return products that BM25 never did, so their top 10 is partly unjudged (Judged@10 below 1). Before comparing systems: `make export-pool` writes every unjudged result to `eval/search_pool.csv` (with the systems that found it), the new results are labelled with the same guidelines, and a fresh human audit is run on judgments the human has not seen (`make audit` skips audited pairs). Because the judgment pool grows, BM25's NDCG will fall: products it missed now count in the ideal ranking.
+
+Results are reported overall and per query type (the `# --- type` headers in `eval/search_queries.txt`), since an overall average can hide differences between, for example, navigational and misspelled queries.

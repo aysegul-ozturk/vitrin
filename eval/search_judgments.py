@@ -19,6 +19,18 @@ def read_queries(path=QUERIES_FILE):
     return [line.strip() for line in lines if line.strip() and not line.startswith("#")]
 
 
+def read_query_types(path=QUERIES_FILE):
+    """query -> type, from the '# --- type' headers in the queries file."""
+    types, current = {}, "other"
+    for line in Path(path).read_text().splitlines():
+        line = line.strip()
+        if line.startswith("# ---"):
+            current = line[len("# ---"):].strip()
+        elif line and not line.startswith("#"):
+            types[line] = current
+    return types
+
+
 def read_judgments(path=JUDGMENTS_FILE):
     """query -> {parent_asin: grade}"""
     judgments = defaultdict(dict)

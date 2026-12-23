@@ -3,7 +3,7 @@
 # judge confidently. Keep a mix of the types below so results can be
 # reported per type later.
 #
-# --- specific title (navigational)
+# --- title
 zelda breath of the wild
 mario kart 8 deluxe
 animal crossing new horizons
@@ -14,13 +14,13 @@ pokemon sword
 red dead redemption 2
 call of duty modern warfare
 elden ring ps5
-# --- title + platform
+# --- title+platform
 spider-man ps5
 fifa 22 xbox series x
 super smash bros ultimate switch
 halo infinite
 gran turismo 7
-# --- accessory / hardware
+# --- accessory
 switch pro controller
 ps5 dualsense controller
 xbox wireless headset
@@ -31,26 +31,26 @@ memory card for switch
 ps4 controller charger
 gaming mouse rgb
 mechanical keyboard for gaming
-# --- category or genre (broad)
+# --- genre
 horror games
 racing game for kids
 co-op games for two players
 open world rpg
 fighting games switch
 sports games
-# --- attribute / need
+# --- attribute
 wireless controller for pc
 headset for xbox series x without wires
 screen protector nintendo switch lite
 steering wheel for racing games
 vr headset games
-# --- retro / older platforms
+# --- retro
 gameboy advance games
 nintendo 64 controller
 ps2 memory card
 wii remote
 nintendo ds lite charger
-# --- misspellings and shorthand
+# --- misspelling
 zelda botw
 pokmon scarlet
 spiderman miles morales

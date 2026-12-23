@@ -3,9 +3,10 @@
     python -m eval.export_pool               # top 10 per query
     python -m eval.export_pool --depth 20
 
-Output: eval/search_pool.csv with query, rank, parent_asin, title, and the
-product's store and first feature lines to help judge it. Products that
-already have a judgment are left out.
+Output: eval/search_pool.csv with query, rank, parent_asin, title, the
+systems that returned the product, and the product's store and first
+feature lines to help judge it. Results come from every available system
+(pooling); products that already have a judgment are left out.
 """
 import argparse
 import csv
@@ -15,7 +16,6 @@ from pathlib import Path
 import psycopg
 
 from eval.search_judgments import read_judgments, read_queries
-from search.bm25 import BM25Search
 
 POOL_FILE = Path("eval/search_pool.csv")
 DSN = os.environ.get("VITRIN_DSN", "postgresql://vitrin:vitrin@localhost:5433/vitrin")
@@ -36,23 +36,29 @@ def main():
     parser.add_argument("--depth", type=int, default=10)
     args = parser.parse_args()
 
+    from search.systems import build_systems
+
     judged = read_judgments()
-    engines = [BM25Search.load()]
+    engines = list(build_systems().values())
     rows = []
     for query in read_queries():
-        seen = set(judged.get(query, {}))
-        rank = 0
+        done = set(judged.get(query, {}))
+        found = {}  # parent_asin -> row, in first-seen order
         for engine in engines:
             for pid, _, title in engine.search(query, k=args.depth):
-                if pid in seen:
+                if pid in done:
                     continue
-                seen.add(pid)
-                rank += 1
-                rows.append({"query": query, "rank": rank, "parent_asin": pid, "title": title})
+                if pid not in found:
+                    found[pid] = {"query": query, "rank": len(found) + 1, "parent_asin": pid,
+                                  "title": title, "found_by": []}
+                found[pid]["found_by"].append(engine.name)
+        for row in found.values():
+            row["found_by"] = " ".join(row["found_by"])
+            rows.append(row)
 
     details = product_details({r["parent_asin"] for r in rows})
     with POOL_FILE.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["query", "rank", "parent_asin", "title", "store", "features"])
+        writer = csv.DictWriter(f, fieldnames=["query", "rank", "parent_asin", "title", "found_by", "store", "features"])
         writer.writeheader()
         for r in rows:
             store, features = details.get(r["parent_asin"], ("", ""))

@@ -17,11 +17,12 @@ system: only new, unjudged products are shown.
 import argparse
 
 from eval.search_judgments import append_judgment, read_judgments, read_queries
-from search.bm25 import BM25Search
 
 
 def systems():
-    return [BM25Search.load()]
+    from search.systems import build_systems
+
+    return list(build_systems().values())
 
 
 def main():

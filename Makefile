@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: db download sample reset load dbt eval index search label eval-search test all
+.PHONY: db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -34,8 +34,33 @@ eval:      ## evaluate MODEL on SPLIT (val or test); writes results/
 index:     ## build the BM25 search index from marts.dim_products
 	python -m search.bm25 build
 
-search:    ## try a query: make search Q="zelda switch"
-	python -m search.bm25 query "$(Q)"
+images:    ## download and resize one image per product (resumable, ~1-3 h)
+	python -m embed.images
+
+embed:     ## compute text and image vectors into data/embeddings/
+	python -m embed.build text_title
+	python -m embed.build text_full
+	python -m embed.build image_clip
+
+load-vectors: ## load vectors into Postgres (pgvector) with HNSW indexes
+	python -m embed.load text_title
+	python -m embed.load text_full
+	python -m embed.load image_clip
+
+vectors: embed load-vectors
+
+systems:   ## list the search systems that are ready
+	python -m search.systems list
+
+S ?= bm25
+search:    ## try a query: make search Q="zelda switch" S=dense_full
+	python -m search.systems query $(S) "$(Q)"
+
+export-pool: ## write unjudged results of all systems to eval/search_pool.csv
+	python -m eval.export_pool
+
+audit:     ## hand-grade a random sample of the judgments
+	python -m eval.audit_labels
 
 label:     ## hand-label search results for eval/search_queries.txt
 	python -m eval.label_search
