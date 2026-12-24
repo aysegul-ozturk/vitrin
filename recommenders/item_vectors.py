@@ -1,4 +1,4 @@
-"""Item vectors for recommendation, from the week 5 embeddings.
+"""Item vectors for recommendation, from the step 5 embeddings.
 
 Rows follow `ids` (the recommendable catalog). Items without a vector get
 a zero row and has_image / has_text flags say so. `fused(alpha)` joins

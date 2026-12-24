@@ -1,4 +1,4 @@
-"""Week 6 recommendation experiment: candidate generators, LambdaMART, ablation.
+"""Step 6 recommendation experiment: candidate generators, LambdaMART, ablation.
 
     python -m recommenders.experiment --split val
     python -m recommenders.experiment --split test        # once, at the end

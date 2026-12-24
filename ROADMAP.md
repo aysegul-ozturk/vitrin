@@ -1,7 +1,7 @@
 # Roadmap
 
-Scope is frozen after week 6: no new features go into the MVP. Ideas go
-here and are picked up only after week 12, or when a measured need
+Scope is frozen after step 6: no new features go into the MVP. Ideas go
+here and are picked up only after step 12, or when a measured need
 appears.
 
 ## After the MVP

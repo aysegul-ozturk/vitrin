@@ -11,7 +11,7 @@ the product has on Amazon (rating_number in the metadata):
     score = (1 - beta) * base_score + beta * log(1 + ratings) / log(1 + max_ratings)
 
 with the base score rescaled to [0, 1] within the candidates. It targets
-the BM25 failure seen in week 4: the main product and its accessories
+the BM25 failure seen in step 4: the main product and its accessories
 match the query equally well, and popularity breaks the tie.
 """
 import math

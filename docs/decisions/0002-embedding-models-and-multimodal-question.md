@@ -1,6 +1,6 @@
 # 0002: Embedding models and the multimodal question
 
-Status: accepted (week 5)
+Status: accepted (step 5)
 
 ## Context
 
@@ -33,7 +33,7 @@ needs its own choice of encoders and fusion.
 ## The question Vitrin tests
 
 Does the paper's finding hold in embedding-based full-catalog search and,
-in week 6, for recommending cold-start products? Either answer is useful:
+in step 6, for recommending cold-start products? Either answer is useful:
 confirmation strengthens the paper's conclusion, a different result shows
 where the setting matters.
 

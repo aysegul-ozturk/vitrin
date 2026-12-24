@@ -1,4 +1,4 @@
-# Recommendation: candidates and ranking (week 6)
+# Recommendation: candidates and ranking (step 6)
 
 `make recommend` runs `recommenders/experiment.py` on the validation split.
 
@@ -50,7 +50,7 @@ fixed in advance (see `COMPARISONS`).
 ## Choices and limits
 
 - Exact nearest-neighbour search in numpy for offline evaluation; the API
-  (week 7) uses the pgvector HNSW index, and week 9 measures the recall
+  (step 7) uses the pgvector HNSW index, and step 9 measures the recall
   lost to the approximation.
 - Fusion weight alpha = 0.5 and generator depths are fixed, not tuned on
   the validation split.

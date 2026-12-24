@@ -56,7 +56,7 @@ S ?= bm25
 search:    ## try a query: make search Q="zelda switch" S=dense_full
 	python -m search.systems query $(S) "$(Q)"
 
-recommend: ## week 6: generators + LambdaMART on the validation split (~15-30 min)
+recommend: ## step 6: generators + LambdaMART on the validation split (~15-30 min)
 	python -m recommenders.experiment --split val
 
 recommend-quick: ## same on 3,000 sampled users, to check the pipeline (~2 min)

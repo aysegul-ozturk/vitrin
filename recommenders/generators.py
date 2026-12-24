@@ -4,7 +4,7 @@ a Snapshot, and return for each user an ordered list of (row, score).
     PopularityGenerator   most interacted items (all time or last 90 days)
     ContentGenerator      user vector = mean of history item vectors (all or
                           last n), nearest items by dot product (exact
-                          search here; the API in week 7 uses the HNSW index)
+                          search here; the API in step 7 uses the HNSW index)
     CoocGenerator         item-item co-occurrence: items bought by the same
                           users as the user's recent items (cosine-normalised)
 

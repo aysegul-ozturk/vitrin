@@ -4,7 +4,7 @@
 
 ## Context
 
-Week 2's data quality mart on the real All_Beauty data (k-core: users ≥ 2, products ≥ 5):
+Step 2's data quality mart on the real All_Beauty data (k-core: users ≥ 2, products ≥ 5):
 
 | Metric | Value |
 |---|---|

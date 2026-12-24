@@ -3,8 +3,8 @@
     python -m search.systems list
     python -m search.systems query dense_full "zelda switch"
 
-Systems (the week 5 ablation):
-    bm25                keyword baseline (week 4)
+Systems (the step 5 ablation):
+    bm25                keyword baseline (step 4)
     bm25_pop            bm25 re-ranked with Amazon rating counts
     dense_title         bge vectors of the title only
     dense_full          bge vectors of title + brand + features + description
