@@ -21,7 +21,9 @@ typed as (
         case when jsonb_typeof(payload -> 'description') = 'array'
              then payload -> 'description' else '[]'::jsonb end as description,
         case when jsonb_typeof(payload -> 'images') = 'array'
-             then payload -> 'images' else '[]'::jsonb end  as images
+             then payload -> 'images' else '[]'::jsonb end  as images,
+        case when jsonb_typeof(payload -> 'categories') = 'array'
+             then payload -> 'categories' else '[]'::jsonb end as categories
     from source
 )
 
@@ -50,5 +52,9 @@ select
         order by (img ->> 'variant' = 'MAIN') desc nulls last, pos
         limit 1
     )                                                       as image_url_large,
-    jsonb_array_length(images)                              as n_images
+    jsonb_array_length(images)                              as n_images,
+    -- categories look like ["Video Games", "PlayStation 4", "Accessories", ...];
+    -- the second level is the platform family, used for user-platform affinity
+    nullif(categories ->> 1, '')                            as category_l2,
+    nullif((select string_agg(c, ' > ') from jsonb_array_elements_text(categories) as c), '') as category_path
 from typed
