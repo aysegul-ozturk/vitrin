@@ -30,6 +30,7 @@ make images             # product photos, resized (resumable, run overnight)
 make vectors            # text + image embeddings into pgvector
 make search Q="zelda botw" S=hybrid
 make eval-search        # all search systems on the labelled queries
+make recommend          # candidate generators + LambdaMART (docs/recommendation.md)
 ```
 
 The dataset is the Amazon Reviews 2023 `Video_Games` category (see `docs/decisions/0001-dataset-video-games.md`). Another category: `make reset`, then `make download load dbt CATEGORY=<name>`.

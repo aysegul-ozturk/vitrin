@@ -11,3 +11,6 @@ pillow>=10
 torch>=2.2
 sentence-transformers>=3.0,<6
 open_clip_torch>=2.24
+scipy>=1.11
+lightgbm>=4.3
+pyyaml>=6

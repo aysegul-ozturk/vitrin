@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
+.PHONY: recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -55,6 +55,15 @@ systems:   ## list the search systems that are ready
 S ?= bm25
 search:    ## try a query: make search Q="zelda switch" S=dense_full
 	python -m search.systems query $(S) "$(Q)"
+
+recommend: ## week 6: generators + LambdaMART on the validation split (~15-30 min)
+	python -m recommenders.experiment --split val
+
+recommend-quick: ## same on 3,000 sampled users, to check the pipeline (~2 min)
+	python -m recommenders.experiment --split val --max-users 3000 --max-train-users 3000
+
+recommend-test: ## final numbers on the test split; run once, after choosing on val
+	python -m recommenders.experiment --split test
 
 export-pool: ## write unjudged results of all systems to eval/search_pool.csv
 	python -m eval.export_pool
