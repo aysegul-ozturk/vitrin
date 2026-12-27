@@ -54,7 +54,11 @@ def create_app(build=None):
                   explain: bool = True):
         s = services()
         start = time.perf_counter()
-        events = s.events.history(user_id)
+        # New events reach recommendations through the profile the worker
+        # maintains; events not yet processed are reported as pending.
+        profile = s.events.profile(user_id)
+        events = [(item, profile[2]) for item in profile[0]] if profile else []
+        pending = s.events.event_count(user_id) - (profile[1] if profile else 0)
         known, items = s.recommender.recommend(user_id, events=events, k=k, explain=explain)
         results = []
         for item in items:
@@ -62,7 +66,8 @@ def create_app(build=None):
             if "reasons" in item:
                 out["reasons"] = item["reasons"]
             results.append(out)
-        return {"user_id": user_id, "known_user": known, "new_events": len(events),
+        return {"user_id": user_id, "known_user": known, "profile_events": profile[1] if profile else 0,
+                "pending_events": pending,
                 "took_ms": round(1000 * (time.perf_counter() - start), 1), "results": results}
 
     @app.post("/events", status_code=202)

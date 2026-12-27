@@ -10,6 +10,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.events import EventStore
+from pipeline.simulator import Faults, check_outcomes, plan, send, verify_profiles
+from pipeline.worker import Worker
 from api.main import create_app
 from api.services import Services
 from recommenders.features import FEATURES
@@ -47,7 +49,7 @@ def client():
                                    tiny_booster(), titles={i: f"Title {i}" for i in ITEMS})
     events = EventStore(DSN, schema="app_test")
     with psycopg.connect(DSN, autocommit=True) as conn:
-        conn.execute("truncate app_test.events")
+        conn.execute("truncate app_test.events, app_test.jobs, app_test.user_profiles")
     products = {i: {"title": f"Title {i}", "image_url": None, "price": 20.0} for i in ITEMS}
     services = Services({"stub": StubSearch()}, "stub", products, recommender, events)
     with TestClient(create_app(build=lambda: services)) as c:
@@ -78,14 +80,22 @@ def test_cold_user_gets_recommendations(client):
     assert body["known_user"] is False and len(body["results"]) == 4
 
 
-def test_events_are_idempotent_and_change_recommendations(client):
+def worker_for(client, **kwargs):
+    store = client.app.state.services.events
+    return Worker(store.pool, schema=store.schema, backoff_base=0.01, **kwargs)
+
+
+def test_events_are_idempotent_and_reach_recommendations_through_the_worker(client):
     event = {"event_id": "e1", "user_id": "newbie", "parent_asin": "i3", "occurred_at": "2023-01-05T10:00:00"}
     first = client.post("/events", json=event)
     assert first.status_code == 202 and first.json()["duplicate"] is False
     assert client.post("/events", json=event).json()["duplicate"] is True
-    body = client.get("/recommend", params={"user_id": "newbie", "k": 5}).json()
-    assert body["known_user"] is True and body["new_events"] == 1
-    assert "i3" not in {r["parent_asin"] for r in body["results"]}
+    before = client.get("/recommend", params={"user_id": "newbie", "k": 5}).json()
+    assert before["known_user"] is False and before["pending_events"] == 1  # stored, not processed yet
+    assert worker_for(client).drain()
+    after = client.get("/recommend", params={"user_id": "newbie", "k": 5}).json()
+    assert after["known_user"] is True and after["profile_events"] == 1 and after["pending_events"] == 0
+    assert "i3" not in {r["parent_asin"] for r in after["results"]}
 
 
 def test_bad_events_are_rejected(client):
@@ -102,9 +112,30 @@ def test_item_features_do_not_depend_on_request_order(client):
 
     late = {"event_id": "e9", "user_id": "late", "parent_asin": "i2", "occurred_at": "2030-01-01T00:00:00"}
     client.post("/events", json=late)
+    worker_for(client).drain()
     client.get("/recommend", params={"user_id": "late", "k": 3})  # first request fills the cache
     service = client.app.state.services.recommender
     cached = snapshot_item_arrays(service.snapshot, service.catalog)
     fresh = _item_arrays(service.snapshot, service.catalog)
     for a, b in zip(cached, fresh):
         np.testing.assert_array_equal(a, b)
+
+
+def test_replay_with_faults_equals_batch(client):
+    """Simulator end to end: duplicates, late and malformed events, and a worker
+    that fails 30% of jobs on purpose; profiles must equal a one-pass build."""
+    start = datetime(2023, 2, 1)
+    rows = [(f"r{n % 15}", ITEMS[(n * 7) % len(ITEMS)], start + timedelta(hours=n)) for n in range(300)]
+    faults = Faults(duplicate=0.1, late=0.1, late_shift=40, malformed=0.1, seed=3)
+    planned = plan(rows, faults)
+    labels = {label.split(":")[0] for label, _ in planned}
+    assert {"valid", "duplicate", "late", "malformed"} <= labels
+    outcomes = send(planned, client)
+    for name, ok, detail in check_outcomes(outcomes, planned):
+        assert ok, f"{name}: {detail}"
+    worker = worker_for(client, fail_rate=0.3, max_attempts=20, seed=1)
+    assert worker.drain(timeout=60)
+    assert worker.stats["retried"] > 0
+    with psycopg.connect(DSN) as conn:
+        users, mismatched = verify_profiles(conn, "app_test", rows)
+    assert users == 15 and not mismatched

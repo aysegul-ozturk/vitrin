@@ -34,7 +34,7 @@ def load_products(dsn=DSN):
 
 
 def build_services(dsn=DSN):
-    from api.events import EventStore
+    from pipeline.store import EventStore
     from recommenders.experiment import load_meta
     from recommenders.interactions import Interactions
     from recommenders.item_vectors import ItemVectors
@@ -46,11 +46,13 @@ def build_services(dsn=DSN):
     inter = Interactions.load(dsn)
     ids = sorted(set(inter.items))
     vecs = ItemVectors.load(ids)
-    recommender = RecommendService(inter, ids, vecs, vecs.fused(0.5), load_meta(dsn), load_model(),
-                                   titles={a: p["title"] for a, p in products.items()})
+    booster, cutoff = load_model()
+    recommender = RecommendService(inter, ids, vecs, vecs.fused(0.5), load_meta(dsn), booster,
+                                   titles={a: p["title"] for a, p in products.items()}, cutoff=cutoff)
     default = DEFAULT_SEARCH_SYSTEM if DEFAULT_SEARCH_SYSTEM in systems else next(iter(systems))
     services = Services(systems, default, products, recommender, EventStore(dsn))
-    warm_up(services)
+    if os.environ.get("VITRIN_WARMUP", "1") != "0":
+        warm_up(services)
     return services
 
 
@@ -59,6 +61,7 @@ def warm_up(services):
 
     Without this the first search loads bge and CLIP (~13 s) and the first
     recommendation computes the item statistics; both belong in startup.
+    VITRIN_WARMUP=0 skips it (e.g. on a machine without the encoders).
     """
     for name in ("fusion_full_image", "fusion_title_image", services.default_search):
         if name in services.search_systems:  # fusion systems use both text and image encoders
