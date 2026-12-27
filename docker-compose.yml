@@ -9,5 +9,29 @@ services:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vitrin"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Started only with `docker compose --profile api up` (make api), so
+  # `make db` keeps starting just Postgres.
+  api:
+    profiles: ["api"]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      VITRIN_DSN: postgresql://vitrin:vitrin@db:5432/vitrin
+      VITRIN_DEVICE: cpu
+      HF_HUB_OFFLINE: "1"   # use the models already downloaded on the host
+    volumes:
+      - ./data:/app/data
+      - ${HOME}/.cache/huggingface:/root/.cache/huggingface
+    ports:
+      - "8000:8000"
+
 volumes:
   pgdata:

@@ -1,0 +1,9 @@
+data/
+.git/
+notebooks/
+results/
+logs/
+dbt/target/
+dbt/logs/
+**/__pycache__/
+*.ipynb

@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
+.PHONY: serving-model api api-local api-logs api-down recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -64,6 +64,21 @@ recommend-quick: ## same on 3,000 sampled users, to check the pipeline (~2 min)
 
 recommend-test: ## final numbers on the test split; run once, after choosing on val
 	python -m recommenders.experiment --split test
+
+serving-model: ## train the ranker the API serves (data/models/lambdamart_serving.txt)
+	python -m recommenders.train_serving
+
+api-local: ## run the API on the host (uses the Apple GPU if available)
+	uvicorn api.main:app --port 8000
+
+api:       ## build and start the API container on localhost:8000
+	docker compose --profile api up -d --build api
+
+api-logs:
+	docker compose logs -f api
+
+api-down:
+	docker compose --profile api stop api
 
 export-pool: ## write unjudged results of all systems to eval/search_pool.csv
 	python -m eval.export_pool

@@ -1,0 +1,96 @@
+"""API integration test: real HTTP layer, real Postgres for events, the real
+recommendation service on a tiny catalog, a stub search system."""
+import os
+from datetime import datetime, timedelta
+
+import lightgbm as lgb
+import numpy as np
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from api.events import EventStore
+from api.main import create_app
+from api.services import Services
+from recommenders.features import FEATURES
+from recommenders.interactions import Interactions
+from recommenders.item_vectors import ItemVectors, normalise
+from recommenders.serving import RecommendService
+
+DSN = os.environ.get("VITRIN_DSN", "postgresql://vitrin:vitrin@localhost:5433/vitrin")
+T0 = datetime(2022, 1, 1)
+ITEMS = [f"i{n}" for n in range(12)]
+ROWS = [(f"u{u}", ITEMS[(u * 3 + j) % len(ITEMS)], T0 + timedelta(days=u * 5 + j)) for u in range(10) for j in range(3)]
+
+
+class StubSearch:
+    def search(self, query, k=10):
+        return [(ITEMS[n], 1.0 - n / 10, ITEMS[n]) for n in range(k)]
+
+
+def tiny_booster():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(200, len(FEATURES)))
+    y = (X[:, 0] > 0).astype(int)
+    data = lgb.Dataset(X, y, group=[20] * 10, feature_name=FEATURES)
+    return lgb.train({"objective": "lambdarank", "verbose": -1, "min_data_in_leaf": 5}, data, num_boost_round=5)
+
+
+@pytest.fixture
+def client():
+    rng = np.random.default_rng(1)
+    text = normalise(rng.normal(size=(len(ITEMS), 8)).astype(np.float32))
+    image = normalise(rng.normal(size=(len(ITEMS), 4)).astype(np.float32))
+    vecs = ItemVectors(ITEMS, text, image, np.ones(len(ITEMS), bool), np.ones(len(ITEMS), bool))
+    meta = {i: {"category_l2": "Switch", "price": 20.0, "has_description": True} for i in ITEMS}
+    recommender = RecommendService(Interactions.from_rows(ROWS), ITEMS, vecs, vecs.fused(0.5), meta,
+                                   tiny_booster(), titles={i: f"Title {i}" for i in ITEMS})
+    events = EventStore(DSN, schema="app_test")
+    with psycopg.connect(DSN, autocommit=True) as conn:
+        conn.execute("truncate app_test.events")
+    products = {i: {"title": f"Title {i}", "image_url": None, "price": 20.0} for i in ITEMS}
+    services = Services({"stub": StubSearch()}, "stub", products, recommender, events)
+    with TestClient(create_app(build=lambda: services)) as c:
+        yield c
+    with psycopg.connect(DSN, autocommit=True) as conn:
+        conn.execute("drop schema if exists app_test cascade")
+
+
+def test_health_and_search(client):
+    assert client.get("/health").json()["catalog_size"] == len(ITEMS)
+    body = client.get("/search", params={"q": "zelda", "k": 3}).json()
+    assert body["system"] == "stub" and [r["parent_asin"] for r in body["results"]] == ITEMS[:3]
+    assert client.get("/search", params={"q": "zelda", "system": "nope"}).status_code == 400
+    assert client.get("/search", params={"q": ""}).status_code == 422
+
+
+def test_recommend_known_user_excludes_history_and_explains(client):
+    body = client.get("/recommend", params={"user_id": "u1", "k": 5}).json()
+    assert body["known_user"] is True and len(body["results"]) == 5
+    history = {i for u, i, _ in ROWS if u == "u1"}
+    assert not {r["parent_asin"] for r in body["results"]} & history
+    assert all("reasons" in r for r in body["results"])
+    assert all(reason["feature"] in FEATURES for r in body["results"] for reason in r["reasons"])
+
+
+def test_cold_user_gets_recommendations(client):
+    body = client.get("/recommend", params={"user_id": "nobody", "k": 4}).json()
+    assert body["known_user"] is False and len(body["results"]) == 4
+
+
+def test_events_are_idempotent_and_change_recommendations(client):
+    event = {"event_id": "e1", "user_id": "newbie", "parent_asin": "i3", "occurred_at": "2023-01-05T10:00:00"}
+    first = client.post("/events", json=event)
+    assert first.status_code == 202 and first.json()["duplicate"] is False
+    assert client.post("/events", json=event).json()["duplicate"] is True
+    body = client.get("/recommend", params={"user_id": "newbie", "k": 5}).json()
+    assert body["known_user"] is True and body["new_events"] == 1
+    assert "i3" not in {r["parent_asin"] for r in body["results"]}
+
+
+def test_bad_events_are_rejected(client):
+    good = {"event_id": "e2", "user_id": "u1", "parent_asin": "i0", "occurred_at": "2023-01-05T10:00:00"}
+    assert client.post("/events", json={**good, "parent_asin": "B000UNKNOWN"}).status_code == 422
+    assert client.post("/events", json={**good, "occurred_at": "not a date"}).status_code == 422
+    assert client.post("/events", json={k: v for k, v in good.items() if k != "user_id"}).status_code == 422
+    assert client.post("/events", json={**good, "event_type": "click"}).status_code == 422

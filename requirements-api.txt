@@ -1,0 +1,12 @@
+# What the API container needs (torch is installed first, CPU-only, in the Dockerfile).
+fastapi>=0.110
+uvicorn[standard]>=0.29
+psycopg[binary,pool]>=3.2,<4
+numpy>=1.26
+scipy>=1.11
+lightgbm>=4.3
+bm25s>=0.2,<0.4
+pillow>=10
+sentence-transformers>=3.0,<6
+open_clip_torch>=2.24
+pyyaml>=6
