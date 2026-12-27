@@ -19,7 +19,6 @@ downloaded), so evaluation works at every stage.
 import os
 import sys
 
-import psycopg
 
 from search.bm25 import INDEX_DIR, BM25Search
 from search.dense import FusionSearch, VectorSearch
@@ -28,6 +27,10 @@ from search.hybrid import HybridSearch, PopularityRerank
 DSN = os.environ.get("VITRIN_DSN", "postgresql://vitrin:vitrin@localhost:5433/vitrin")
 FUSION_ALPHA = 0.5  # fixed before evaluation; not tuned on the test queries
 POPULARITY_BETA = 0.3
+# Candidates per side for fusion and per system for hybrid. The step 5
+# evaluation used 200 and 100; step 9 measures what lower values cost.
+FUSION_DEPTH = int(os.environ.get("VITRIN_FUSION_DEPTH", "200"))
+HYBRID_DEPTH = int(os.environ.get("VITRIN_HYBRID_DEPTH", "100"))
 
 
 class _Lazy:
@@ -49,14 +52,18 @@ def existing_tables(conn, schema="features"):
     return {r[0] for r in rows}
 
 
-def build_systems(dsn=DSN, text_encoder=None, clip_encoder=None):
-    conn = psycopg.connect(dsn, autocommit=True)
-    catalog = conn.execute(
-        "select parent_asin, title, rating_number from marts.dim_products where title is not null"
-    ).fetchall()
+def build_systems(dsn=DSN, text_encoder=None, clip_encoder=None, pool_size=10):
+    from psycopg_pool import ConnectionPool
+
+    conn = ConnectionPool(dsn, min_size=1, max_size=pool_size, open=True,
+                          kwargs={"autocommit": True})
+    with conn.connection() as c:
+        catalog = c.execute(
+            "select parent_asin, title, rating_number from marts.dim_products where title is not null"
+        ).fetchall()
+        tables = existing_tables(c)
     titles = {a: t for a, t, _ in catalog}
     ratings = {a: n for a, _, n in catalog if n}
-    tables = existing_tables(conn)
 
     if text_encoder is None:
         from embed.encoders import TextEncoder
@@ -79,9 +86,10 @@ def build_systems(dsn=DSN, text_encoder=None, clip_encoder=None):
         systems["clip_image"] = VectorSearch("clip_image", "image_clip", clip_encoder, titles, conn)
         for text_name, fused in (("dense_title", "fusion_title_image"), ("dense_full", "fusion_full_image")):
             if text_name in systems:
-                systems[fused] = FusionSearch(fused, systems[text_name], systems["clip_image"], alpha=FUSION_ALPHA)
+                systems[fused] = FusionSearch(fused, systems[text_name], systems["clip_image"], alpha=FUSION_ALPHA,
+                                               depth=FUSION_DEPTH)
     if "bm25" in systems and "dense_full" in systems:
-        systems["hybrid"] = HybridSearch("hybrid", [systems["bm25"], systems["dense_full"]])
+        systems["hybrid"] = HybridSearch("hybrid", [systems["bm25"], systems["dense_full"]], depth=HYBRID_DEPTH)
     for name, system in systems.items():
         system.name = name
     return systems
