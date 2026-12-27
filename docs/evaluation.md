@@ -128,3 +128,69 @@ Paired randomization test on per-query NDCG@10 (10,000 trials, two-sided):
 Six comparisons were fixed in advance. With a Bonferroni correction (0.05 / 6 = 0.0083) only dense vs BM25 is significant; popularity (0.010) and the image on title vectors (0.048) are suggestive, not established. The full-text gain over titles (+0.060) comes almost entirely from the six genre queries and is not significant overall.
 
 Caveats: 47 queries is a small sample. Genre (6) and vague (1) rows are too small to read on their own. Judgments come from an LLM with 82% exact agreement with a human.
+
+## Step 11: label quality and a 200-query test set
+
+### How good are the LLM labels? (`make agreement`)
+
+All 1,816 judgments so far were made by an LLM in a chat session. Against
+the 101 pairs a human graded blind:
+
+| audit | pairs | queries | exact | relevant vs not | kappa | quadratic kappa [95% CI] | binary kappa |
+|---|---|---|---|---|---|---|---|
+| round 1 | 51 | 34 | 75% | 100% | 0.49 | 0.56 [0.29, 0.76] | 1.00 |
+| round 2 | 50 | 32 | 82% | 96% | 0.64 | 0.64 [0.21, 0.91] | 0.73 |
+| all | 101 | 42 | 78% | 98% | 0.57 | 0.60 [0.35, 0.81] | 0.79 |
+
+| LLM \ human | 0 | 1 | 2 |
+|---|---|---|---|
+| 0 | 4 | 0 | 2 |
+| 1 | 0 | 21 | 18 |
+| 2 | 0 | 2 | 54 |
+
+- The labels are reliable on relevant vs not (98%, binary kappa 0.79) and
+  moderate on the 1-vs-2 line (quadratic kappa 0.60).
+- The error is one-sided: 18 of 22 disagreements are the LLM grading 1
+  where the human grades 2. The LLM is stricter than the human about
+  what counts as the target.
+- 101 pairs is too few for a tight estimate: the interval on quadratic
+  kappa spans 0.35 to 0.81. Intervals come from a bootstrap over queries,
+  because pairs of one query are not independent.
+- Round 1 is optimistic (the rules were revised after it); round 2 is the
+  unbiased estimate.
+
+Because the error is one-sided, it could favour some systems: a system
+that returns more "1 by the LLM, 2 by the human" items (accessories, other
+editions) is underrated. `make eval-search-sensitivity` reruns the
+comparison with every 1 counted as 2 (`lenient`, closer to the human) and
+as 0 (`strict`). A conclusion is kept only if it holds under all three.
+
+### The holdout set (pre-registered)
+
+`eval/search_queries.txt` now has 200 queries. The first 47 are the
+development set: they were used to choose the fusion depth and the default
+system, so results on them are optimistic. The 153 below the
+`# === set: holdout` header were written in step 11 before any system was
+run on them, in the same type mix (title 20, title+platform 20, accessory
+20, genre 19, attribute 20, retro 15, misspelling 20, vague 19).
+
+Plan, fixed before the holdout results exist:
+
+1. **Labels.** `eval/llm_judge.py` is a scripted judge: the same
+   guidelines, a fixed prompt, a fixed model, temperature 0, every answer
+   cached. It is first run on the 101 audited pairs (`make judge-audit`).
+   It replaces the chat-session labelling for the new pool only if its
+   quadratic kappa with the human is not lower than the session labels'
+   (0.60); otherwise the pool is labelled in a chat session as before.
+2. **Audit round 3.** 100 judgments sampled from the holdout pool, graded
+   blind by the human (`make audit ROUND=3`). Reported next to the results.
+3. **Comparisons.** The same six pairs as in step 5, NDCG@10, paired
+   randomization test, on the holdout set only (`--set holdout`).
+   Bonferroni over six tests: significant if p < 0.0083.
+4. **Expectations from the development set**, to be confirmed or not:
+   dense beats BM25 (dev p = 0.002); the image helps a title-only text
+   (dev p = 0.048, which would not pass Bonferroni); the image adds little
+   on top of full text (dev +0.030, p = 0.29); hybrid trades NDCG for
+   recall. Each is reported whatever the outcome.
+5. **Robustness.** Each conclusion is rechecked with the lenient and
+   strict grade maps.

@@ -58,3 +58,172 @@ cod black ops
 gta 5 ps4
 # --- vague
 gift for 10 year old gamer
+
+# =====================================================================
+# === set: holdout
+# Added in step 11, written before any system was run on them. The 47
+# queries above are the development set: they were used to tune fusion
+# depth and to choose the default system. Results on this set are the
+# confirmatory test (docs/evaluation.md, pre-registered comparisons).
+# =====================================================================
+# --- title
+super mario odyssey
+hollow knight
+stardew valley
+the witcher 3 wild hunt
+ghost of tsushima
+hogwarts legacy
+splatoon 3
+metroid dread
+kirby and the forgotten land
+resident evil village
+horizon forbidden west
+it takes two
+cuphead
+persona 5 royal
+final fantasy vii remake
+luigis mansion 3
+diablo iv
+sekiro shadows die twice
+grand theft auto v
+the sims 4
+# --- title+platform
+mortal kombat 11 switch
+minecraft ps4
+fortnite xbox series x
+nba 2k23 ps5
+madden nfl 23 xbox one
+assassins creed valhalla ps4
+cyberpunk 2077 xbox
+sonic frontiers switch
+just dance 2023 switch
+call of duty vanguard ps5
+dark souls 3 xbox one
+pokemon violet nintendo switch
+bioshock collection ps4
+star wars jedi survivor ps5
+lego star wars skywalker saga switch
+overcooked 2 switch
+borderlands 3 pc
+fallout 4 ps4
+mario party superstars switch
+uncharted 4 ps4
+# --- accessory
+xbox series x controller
+nintendo switch oled case
+ps5 charging station
+switch joy con replacement
+xbox one controller battery pack
+ps4 vertical stand with cooling fan
+nintendo switch screen protector tempered glass
+gaming chair
+hdmi cable for ps5
+microsd card 256gb for nintendo switch
+thumb grips for ps5 controller
+xbox elite controller series 2
+ps vr2
+meta quest 2 head strap
+switch pro controller charger
+external hard drive for xbox one
+mouse pad xxl
+capture card for streaming
+ps5 headset pulse 3d
+racing wheel for xbox
+# --- genre
+puzzle games for switch
+survival horror ps4
+turn based strategy games
+platformer games for kids
+rhythm games
+farming simulator games
+first person shooter xbox
+party games for family
+roguelike games
+racing games ps5
+jrpg switch
+sandbox building games
+stealth games
+fitness games for switch
+visual novel
+metroidvania
+couch co-op games
+flight simulator pc
+mmorpg
+# --- attribute
+controller with paddles for ps5
+rechargeable batteries for xbox controller
+wired controller for nintendo switch
+noise cancelling gaming headset
+switch case with kickstand
+ergonomic gaming mouse for small hands
+keyboard with wrist rest
+lightweight wireless gaming headset
+cheap ps4 games under 20 dollars
+games rated e for everyone
+controller that works with pc and switch
+silent mechanical keyboard
+led light strip for gaming setup
+portable monitor for ps5
+glow in the dark controller skin
+switch dock with ethernet port
+headset compatible with ps5 and xbox
+multiplayer games for 4 players switch
+ps4 games for girls
+long cable controller for xbox
+# --- retro
+super nintendo classic edition
+sega genesis mini
+gamecube controller
+n64 games
+nintendo 3ds xl
+psp console
+original xbox
+playstation 1 games
+game boy color
+wii u gamepad
+nes classic controller
+pokemon red gameboy
+atari flashback
+dreamcast
+ps3 controller
+# --- misspelling
+minecraft dungeon
+zelda tears of the kindom
+grand theft auto five
+assasins creed
+call of dutty
+super smash brothers
+halo master chief colection
+red dead redemtion 2
+pokemon shiny pearl
+fifa 23 playstaion 5
+nintendo swich lite
+mario cart
+playstation 5 contoller
+skyrim anniversery edition
+elden rinng
+spider man ps4
+anmial crossing
+hogwarts legacy ps5 deluxe
+dualshock four
+xbox seris s
+# --- vague
+something fun to play with my kids
+best games of all time
+relaxing game after work
+birthday present for teenage boy who likes shooters
+games like zelda
+stocking stuffer for gamers
+scary game
+games for someone new to gaming
+something to keep my controller charged
+a game to play with my girlfriend
+upgrade my gaming setup
+nostalgic games from the 90s
+long game with a good story
+cheap gift for nintendo fan
+game for a long flight
+competitive online game
+games to improve reflexes
+something like minecraft
+my kid broke his controller

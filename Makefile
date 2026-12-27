@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: share demo models export-champion rollback mlflow-ui load-test load-report benchmark-ann benchmark-search serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
+.PHONY: agreement judge-audit judge-pool eval-search-sensitivity share demo models export-champion rollback mlflow-ui load-test load-report benchmark-ann benchmark-search serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -128,14 +128,30 @@ benchmark-search: ## p50/p95 and per-stage time for every search system
 export-pool: ## write unjudged results of all systems to eval/search_pool.csv
 	python -m eval.export_pool
 
-audit:     ## hand-grade a random sample of the newest judgments
-	python -m eval.audit_labels --pool
+ROUND ?=
+audit:     ## hand-grade a random sample of the newest judgments (new round: make audit ROUND=3)
+	python -m eval.audit_labels --pool $(if $(ROUND),--round $(ROUND))
+
+agreement: ## LLM labels vs the human audit: exact, kappa, quadratic kappa with CIs
+	python -m eval.agreement
+
+judge-audit: ## run the scripted LLM judge on the audited pairs and compare with the human
+	python -m eval.llm_judge audit
+
+judge-pool: ## label eval/search_pool.csv with the scripted judge (needs ANTHROPIC_API_KEY)
+	python -m eval.llm_judge pool
 
 label:     ## hand-label search results for eval/search_queries.txt
 	python -m eval.label_search
 
-eval-search: ## score search systems against eval/search_judgments.csv
-	python -m eval.search_run
+SET ?= all
+eval-search: ## score search systems against eval/search_judgments.csv (SET=dev|holdout|all)
+	python -m eval.search_run --set $(SET)
+
+eval-search-sensitivity: ## the holdout comparison under as-labelled, lenient and strict grades
+	python -m eval.search_run --set holdout --grades as-labelled
+	python -m eval.search_run --set holdout --grades lenient
+	python -m eval.search_run --set holdout --grades strict
 
 test:      ## python tests
 	VITRIN_CATEGORY=$(CATEGORY) VITRIN_DATA_DIR=$(DATA_DIR) python -m pytest -q

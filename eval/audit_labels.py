@@ -3,6 +3,7 @@
     python -m eval.audit_labels            # 50 random judgments
     python -m eval.audit_labels --n 30
     python -m eval.audit_labels --pool     # only pairs in eval/search_pool.csv
+    python -m eval.audit_labels --pool --round 3   # start a new audit round
 
 The judgments in eval/search_judgments.csv were produced with an LLM. This
 tool shows a random sample WITHOUT the existing grade, asks for your own
@@ -17,7 +18,7 @@ from pathlib import Path
 from eval.search_judgments import JUDGMENTS_FILE
 
 AUDIT_FILE = Path("eval/search_audit.csv")
-FIELDS = ["query", "parent_asin", "llm_grade", "human_grade"]
+FIELDS = ["query", "parent_asin", "llm_grade", "human_grade", "round"]
 
 
 def read_rows(path):
@@ -45,7 +46,11 @@ def main():
     parser.add_argument("--pool", action="store_true",
                         help="sample only judgments of the latest pool (eval/search_pool.csv), "
                              "i.e. the newest labelling round")
+    parser.add_argument("--round", type=int, default=None,
+                        help="audit round to record (default: the latest round in the file, or 1)")
     args = parser.parse_args()
+    rounds = [int(r.get("round") or 1) for r in read_rows(AUDIT_FILE)]
+    audit_round = args.round or max(rounds, default=1)
 
     done = {(r["query"], r["parent_asin"]) for r in read_rows(AUDIT_FILE)}
     candidates = [r for r in read_rows(JUDGMENTS_FILE) if (r["query"], r["parent_asin"]) not in done]
@@ -68,13 +73,18 @@ def main():
             if answer == "q":
                 break
             writer.writerow({"query": row["query"], "parent_asin": row["parent_asin"],
-                             "llm_grade": row["grade"], "human_grade": answer})
+                             "llm_grade": row["grade"], "human_grade": answer, "round": audit_round})
             f.flush()
 
-    stats = agreement(read_rows(AUDIT_FILE))
+    rows = [r for r in read_rows(AUDIT_FILE) if int(r.get("round") or 1) == audit_round]
+    stats = agreement(rows)
     if stats["n"]:
-        print(f"\naudited {stats['n']}: exact agreement {stats['exact']:.0%}, "
-              f"relevant-vs-not agreement {stats['relevant_vs_not']:.0%}")
+        from eval.agreement import cohen_kappa
+
+        llm, human = [int(r["llm_grade"]) for r in rows], [int(r["human_grade"]) for r in rows]
+        print(f"\nround {audit_round}, {stats['n']} audited: exact agreement {stats['exact']:.0%}, "
+              f"relevant-vs-not {stats['relevant_vs_not']:.0%}, "
+              f"quadratic kappa {cohen_kappa(llm, human, 'quadratic'):.2f} (make agreement for the full table)")
 
 
 if __name__ == "__main__":
