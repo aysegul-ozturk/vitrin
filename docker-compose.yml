@@ -54,6 +54,20 @@ services:
       VITRIN_WORKER_FAIL_RATE: ${VITRIN_WORKER_FAIL_RATE:-0}   # fault injection, off by default
     restart: unless-stopped
 
+  demo:
+    profiles: ["api"]
+    build:
+      context: .
+      dockerfile: demo/Dockerfile
+    environment:
+      VITRIN_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+
   prometheus:
     profiles: ["api"]
     image: prom/prometheus:v2.53.0

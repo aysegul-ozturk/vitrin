@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: models export-champion rollback mlflow-ui load-test load-report benchmark-ann benchmark-search serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
+.PHONY: demo models export-champion rollback mlflow-ui load-test load-report benchmark-ann benchmark-search serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -85,8 +85,11 @@ mlflow-ui: ## browse runs and models at http://localhost:5001
 api-local: ## run the API on the host (uses the Apple GPU if available)
 	uvicorn api.main:app --port 8000
 
-api:       ## API, worker, Prometheus (:9090) and Grafana (:3000); returns when the API is ready
-	docker compose --profile api up -d --build --wait api worker prometheus grafana
+api:       ## API, worker, demo (:8501), Prometheus (:9090), Grafana (:3000); returns when ready
+	docker compose --profile api up -d --build --wait api worker demo prometheus grafana
+
+demo:      ## run the Streamlit demo on the host against the API (default http://localhost:8000)
+	streamlit run demo/app.py
 
 api-logs:
 	docker compose logs -f api worker

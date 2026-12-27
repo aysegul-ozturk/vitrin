@@ -69,7 +69,7 @@ jobs:
           if-no-files-found: ignore
 
   docker:
-    name: API image builds
+    name: images build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -81,3 +81,9 @@ jobs:
           push: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Demo image builds
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: demo/Dockerfile
+          push: false

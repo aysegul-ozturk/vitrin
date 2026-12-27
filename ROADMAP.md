@@ -11,17 +11,12 @@ appears.
   out of the image; the registry alias works for local runs), and the
   promotion gate runs in `make serving-model`, where the data is; CI tests
   the gate on a temporary registry.
-- **Streamlit demo** (planned in the MVP tech table, so not new scope): a
-  thin client of the API with three views:
-  1. search: one query, two systems side by side (e.g. bm25 vs
-     fusion_full_image), showing the step 5 finding at a glance;
-  2. recommendations for a chosen user with the "why this product" reasons;
-  3. live event: "buy" a product, watch it pass through the worker and the
-     recommendations change (step 8).
-  Deployed with the live demo in step 10; the README GIF and demo video in
-  step 12 are recorded from it. Streamlit over React: pure Python, about
-  half a day, and the project's weight is on the backend and ML.
-
+- **Streamlit demo**: done (`demo/app.py`, `make demo` locally, port 8501
+  in `make api`). Three views as planned: two search systems side by side,
+  recommendations with history and reasons, and a live purchase that goes
+  through the outbox and worker and shows the list before and after. The
+  API gained `/users/examples` and `/users/{id}/history` for it. Deployed
+  with the live demo; the README GIF and video in step 12 come from it.
 ## Planned for step 12 (presentation)
 
 - **Final system design document** (`docs/system-design.md`), written from

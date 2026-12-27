@@ -11,7 +11,7 @@ POST /events   {"event_id", "user_id", "parent_asin", "event_type", "occurred_at
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Path, Query
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 
@@ -94,6 +94,25 @@ def create_app(build=None):
                 "pending_events": pending,
                 "took_ms": round(1000 * (time.perf_counter() - start), 1), "timings_ms": _ms(timings),
                 "results": results}
+
+    @app.get("/users/examples")
+    def example_users(n: int = Query(8, ge=1, le=50), min_history: int = Query(3, ge=1),
+                      max_history: int = Query(20, ge=1)):
+        """Known users with a readable history, for the demo. Deterministic."""
+        history = services().recommender.snapshot.history
+        users = sorted(u for u, items in history.items() if min_history <= len(items) <= max_history)
+        step = max(1, len(users) // n)
+        return {"users": [{"user_id": u, "history_size": len(history[u])} for u in users[::step][:n]]}
+
+    @app.get("/users/{user_id}/history")
+    def user_history(user_id: str = Path(min_length=1, max_length=128), k: int = Query(10, ge=1, le=100)):
+        """Most recent first: processed live events, then the base snapshot."""
+        s = services()
+        profile = s.events.profile(user_id)
+        live = list(reversed(profile[0])) if profile else []
+        base = list(reversed(s.recommender.snapshot.history.get(user_id, [])))
+        items = [(a, "event") for a in live] + [(a, "history") for a in base if a not in set(live)]
+        return {"user_id": user_id, "results": [dict(s.product(a, 0.0), source=src) for a, src in items[:k]]}
 
     @app.post("/events", status_code=202)
     def add_event(event: Event):

@@ -172,3 +172,18 @@ def test_metrics_and_timings(client):
     assert 'vitrin_events_total{outcome="rejected"}' in text
     assert "vitrin_ready 1.0" in text
     assert 'route="/metrics"' not in text  # scrapes are not counted as traffic
+
+
+def test_example_users_and_history(client):
+    users = client.get("/users/examples", params={"n": 3}).json()["users"]
+    assert len(users) == 3 and all(u["history_size"] == 3 for u in users)
+    body = client.get("/users/u1/history").json()
+    base = [i for u, i, _ in ROWS if u == "u1"]
+    assert [r["parent_asin"] for r in body["results"]] == base[::-1]  # most recent first
+    assert all(r["source"] == "history" and r["title"] for r in body["results"])
+    client.post("/events", json={"event_id": "h1", "user_id": "u1", "parent_asin": "i11",
+                                 "occurred_at": "2023-01-05T10:00:00"})
+    assert worker_for(client).drain()
+    body = client.get("/users/u1/history").json()
+    assert body["results"][0] == {**body["results"][0], "parent_asin": "i11", "source": "event"}
+    assert client.get("/users/nobody/history").json()["results"] == []

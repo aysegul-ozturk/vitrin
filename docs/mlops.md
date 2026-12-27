@@ -38,6 +38,13 @@ Why a tolerance: on the validation split the paired test could not
 separate differences of this size (step 6), so blocking a release over
 them would be blocking on noise.
 
+First real run (`make serving-model`, cutoff 2023-04-01, Video_Games):
+best iteration 92 on 1.12 M training rows; forward window 2023-04-01+90d,
+10,890 users: LambdaMART NDCG@10 0.0279 vs recent popularity 0.0209
+(+33%). Registered as v1 and promoted (no champion yet). The forward
+window is closer to the replay period than the step 6 test split, and the
+gap to recent popularity is in line with step 6 (+20% on test).
+
 ## Serving and rollback
 
 The API image does not include MLflow (about 150 MB of dependencies for
