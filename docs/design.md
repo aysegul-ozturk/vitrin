@@ -1,4 +1,4 @@
-# Vitrin — Design Doc (draft)
+# Vitrin — Design Doc (step 1 draft, superseded by system-design.md)
 
 ## Problem
 Search and recommendation are usually separate systems, but both pick the best ~10 items for a user out of a large catalog. Vitrin serves both from one candidate generation + ranking + evaluation backbone.

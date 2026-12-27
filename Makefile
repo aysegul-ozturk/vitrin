@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: agreement judge-audit judge-pool eval-search-sensitivity share demo models export-champion rollback mlflow-ui load-test load-report benchmark-ann benchmark-search serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
+.PHONY: help gif agreement judge-audit judge-pool eval-search-sensitivity share demo models export-champion rollback mlflow-ui load-test load-report benchmark-ann benchmark-search serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -87,6 +87,17 @@ api-local: ## run the API on the host (uses the Apple GPU if available)
 
 api:       ## API, worker, demo (:8501), Prometheus (:9090), Grafana (:3000); returns when ready
 	docker compose --profile api up -d --build --wait api worker demo prometheus grafana
+
+help:      ## list the targets
+	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:[^#]*## /\t/' | expand -t 18
+
+gif:       ## screen recording -> docs/assets/demo.gif (make gif IN=~/Desktop/demo.mov [START=0 DUR=40])
+	@test -n "$(IN)" || (echo "usage: make gif IN=path/to/recording.mov"; exit 1)
+	mkdir -p docs/assets
+	ffmpeg -y -ss $(or $(START),0) -t $(or $(DUR),40) -i "$(IN)" \
+	  -vf "fps=10,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" \
+	  docs/assets/demo.gif
+	@ls -lh docs/assets/demo.gif
 
 share:     ## public https link to the demo running locally (Cloudflare quick tunnel)
 	deploy/share.sh

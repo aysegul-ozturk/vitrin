@@ -302,9 +302,12 @@ Paired randomization test on NDCG@10, Bonferroni threshold p < 0.0083
 
 **Other findings:**
 
-- fusion_full_image has the highest NDCG@10 under all three maps, so it
-  stays the default search system. hybrid stays the candidate generator
-  where recall matters.
+- fusion_full_image has the highest NDCG@10 under all three maps, but
+  its gain over dense_full (+0.038) is not significant under any of them.
+  That supports the step 9 decision to serve dense_full by default: the
+  image side costs a second encoder and a second HNSW query (search p95
+  970 vs 150 ms under load) for a gain the data cannot confirm. hybrid
+  remains the option where recall matters.
 - Full text hurts title+platform queries (dense_full 0.751 vs
   dense_title 0.891): long descriptions mention many platforms, which
   blurs the platform in the query. Fusion with the image recovers most of
