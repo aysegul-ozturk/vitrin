@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests, dbt, eval smoke run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: vitrin
+          POSTGRES_PASSWORD: vitrin
+          POSTGRES_DB: vitrin
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vitrin"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      VITRIN_DSN: postgresql://vitrin:vitrin@localhost:5433/vitrin
+      VITRIN_DATA_DIR: data/sample
+      VITRIN_CATEGORY: Video_Games
+      VITRIN_WARMUP: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # The tests do not load the embedding models, so CI skips torch,
+      # sentence-transformers and open_clip (several GB of downloads).
+      - name: Install dependencies
+        run: |
+          grep -vE '^(torch|sentence-transformers|open_clip_torch)' requirements.txt > /tmp/requirements-ci.txt
+          pip install -r /tmp/requirements-ci.txt
+
+      - name: Generate synthetic data
+        run: python scripts/make_sample_data.py data/sample "$VITRIN_CATEGORY"
+
+      - name: Load raw data
+        run: python -m ingest.load_raw
+
+      - name: dbt build (models and data tests)
+        working-directory: dbt
+        run: dbt build --profiles-dir .
+
+      - name: Unit and integration tests
+        run: pytest -q
+
+      - name: Evaluation smoke run
+        run: python -m eval.run --model popularity --split val
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: results/
+          if-no-files-found: ignore
+
+  docker:
+    name: API image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

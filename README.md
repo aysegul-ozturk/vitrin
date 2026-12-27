@@ -1,5 +1,7 @@
 # Vitrin
 
+[![CI](https://github.com/aysegul-ozturk/vitrin/actions/workflows/ci.yml/badge.svg)](https://github.com/aysegul-ozturk/vitrin/actions/workflows/ci.yml)
+
 Vitrin is an end-to-end product search and recommendation (retrieval) system built on the Amazon Reviews 2023 dataset with Postgres + pgvector, evaluated with Recall@K, NDCG@K and p95 latency.
 
 ## Layout

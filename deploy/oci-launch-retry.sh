@@ -46,7 +46,7 @@ ADS=$(oci iam availability-domain list --compartment-id "$TENANCY" \
 IMAGE=$(oci compute image list --compartment-id "$TENANCY" \
   --operating-system "Canonical Ubuntu" --operating-system-version "24.04" \
   --shape "$SHAPE" --sort-by TIMECREATED --sort-order DESC --limit 1 \
-  --query 'data[0].id' --raw-output)
+  --query 'data[0].id' --raw-output 2>/dev/null)
 SUBNET="${SUBNET_ID:-$(oci network subnet list --compartment-id "$TENANCY" \
   --query 'data[?"prohibit-public-ip-on-vnic"==`false`].id | [0]' --raw-output)}"
 
