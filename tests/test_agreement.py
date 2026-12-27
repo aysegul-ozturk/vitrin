@@ -84,3 +84,9 @@ def test_parse_rejects_incomplete_answers():
         llm_judge.parse_grades('[{"id": "A1", "grade": 2}]', ["A1", "A2"])
     with pytest.raises(ValueError):
         llm_judge.parse_grades('[{"id": "A1", "grade": 3}]', ["A1"])
+
+
+def test_parse_accepts_structured_output_and_rejects_wrong_keys():
+    assert llm_judge.parse_grades('{"grades": [{"id": "A1", "grade": 1}]}', ["A1"]) == {"A1": 1}
+    with pytest.raises(ValueError):
+        llm_judge.parse_grades('[{"product": "A1", "score": 1}]', ["A1"])

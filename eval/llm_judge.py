@@ -74,10 +74,17 @@ def user_prompt(query, products):
 
 def parse_grades(text, ids):
     """{id: grade} from the model's answer; raises ValueError if incomplete."""
-    match = re.search(r"\[.*\]", text, re.S)
+    match = re.search(r"[\[{].*[\]}]", text, re.S)
     if not match:
-        raise ValueError("no JSON array in the answer")
-    grades = {str(item["id"]): int(item["grade"]) for item in json.loads(match.group(0))}
+        raise ValueError("no JSON in the answer")
+    try:
+        data = json.loads(match.group(0))
+        if isinstance(data, dict):  # {"grades": [...]} from structured output
+            data = data.get("grades", [])
+        grades = {str(item.get("id") or item.get("product_id") or item.get("asin")): int(item["grade"])
+                  for item in data}
+    except (json.JSONDecodeError, KeyError, TypeError, AttributeError, ValueError) as exc:
+        raise ValueError(f"unreadable answer: {exc}") from exc
     missing = [i for i in ids if i not in grades]
     bad = {i: g for i, g in grades.items() if g not in (0, 1, 2)}
     if missing or bad:
@@ -121,7 +128,12 @@ class AnthropicJudge:
 
 
 class OllamaJudge:
-    """A local model served by Ollama (http://localhost:11434)."""
+    """A local model served by Ollama (http://localhost:11434). Structured
+    output (a JSON schema in `format`) keeps small models to the answer shape."""
+
+    SCHEMA = {"type": "object", "required": ["grades"], "properties": {"grades": {
+        "type": "array", "items": {"type": "object", "required": ["id", "grade"], "properties": {
+            "id": {"type": "string"}, "grade": {"type": "integer", "enum": [0, 1, 2]}}}}}}
 
     def __init__(self, model, url=os.environ.get("OLLAMA_URL", "http://localhost:11434")):
         import httpx
@@ -130,13 +142,14 @@ class OllamaJudge:
 
     def __call__(self, system, user):
         response = self.http.post("/api/chat", json={
-            "model": self.model, "stream": False, "options": {"temperature": 0, "num_ctx": 8192},
+            "model": self.model, "stream": False, "format": self.SCHEMA,
+            "options": {"temperature": 0, "num_ctx": 8192},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
         response.raise_for_status()
         return response.json()["message"]["content"]
 
 
-def judge(rows, ask, model=MODEL, cache=None, retries=2, log=print):
+def judge(rows, ask, model=MODEL, cache=None, retries=3, log=print):
     """rows: dicts with query, parent_asin, title (+ store, features).
     Returns {(query, asin): grade}. Cached pairs are not sent again."""
     cache = cache or Cache()
