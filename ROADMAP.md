@@ -13,6 +13,16 @@ appears.
   a new model to `champion` only if it does not score below the current
   one. Gives model versioning and rollback. Deferred from step 7 because
   there are few experiments so far and steps 8-9 close larger gaps.
+- **Streamlit demo** (planned in the MVP tech table, so not new scope): a
+  thin client of the API with three views:
+  1. search: one query, two systems side by side (e.g. bm25 vs
+     fusion_full_image), showing the step 5 finding at a glance;
+  2. recommendations for a chosen user with the "why this product" reasons;
+  3. live event: "buy" a product, watch it pass through the worker and the
+     recommendations change (step 8).
+  Deployed with the live demo in step 10; the README GIF and demo video in
+  step 12 are recorded from it. Streamlit over React: pure Python, about
+  half a day, and the project's weight is on the backend and ML.
 
 ## After the MVP
 
