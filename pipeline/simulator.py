@@ -114,13 +114,16 @@ def send(planned, client, retries=3):
     return outcomes
 
 
-def check_outcomes(outcomes, planned):
+def check_outcomes(outcomes, planned, already_stored=0):
     """The delivery guarantees, as a list of (check, passed, detail).
 
     Counted per event, not per label: a duplicate can reach the API before
-    a late original, and then the duplicate is the copy that gets stored."""
+    a late original, and then the duplicate is the copy that gets stored.
+    already_stored: planned events that were stored by an earlier run; the
+    API must answer "duplicate" for them too (re-running a replay is safe)."""
     real = [p["event_id"] for label, p in planned if not label.startswith("malformed")]
-    unique, repeats = len(set(real)), len(real) - len(set(real))
+    unique = len(set(real)) - already_stored
+    repeats = len(real) - len(set(real)) + already_stored
     stored = sum(v for (label, o), v in outcomes.items() if not label.startswith("malformed") and o == "stored")
     dupes = sum(v for (label, o), v in outcomes.items() if not label.startswith("malformed") and o == "duplicate")
     malformed = sum(1 for label, _ in planned if label.startswith("malformed"))
@@ -130,6 +133,14 @@ def check_outcomes(outcomes, planned):
         ("repeated deliveries recognised as duplicates", dupes == repeats, f"{dupes}/{repeats}"),
         ("malformed events rejected", rejected == malformed, f"{rejected}/{malformed}"),
     ]
+
+
+def count_already_stored(conn, schema, planned):
+    ids = list({p["event_id"] for label, p in planned if not label.startswith("malformed")})
+    exists = conn.execute(f"select to_regclass(%s)", (f"{schema}.events",)).fetchone()[0]
+    if exists is None:
+        return 0
+    return conn.execute(f"select count(*) from {schema}.events where event_id = any(%s)", (ids,)).fetchone()[0]
 
 
 def batch_profiles(rows):
@@ -211,7 +222,10 @@ def main():
         print(f"{failed} failed jobs; {users - len(mismatched)}/{users} profiles match the batch build")
         return
     planned = plan(rows, Faults(args.duplicate, args.late, Faults.late_shift, args.malformed, args.seed))
-    print(f"replaying {len(rows)} interactions from {start:%Y-%m-%d} as {len(planned)} deliveries")
+    with psycopg.connect(DSN) as conn:
+        already = count_already_stored(conn, args.schema, planned)
+    print(f"replaying {len(rows)} interactions from {start:%Y-%m-%d} as {len(planned)} deliveries"
+          + (f" ({already} events already stored by an earlier run)" if already else ""))
     t0 = time.time()
     with httpx.Client(base_url=args.api, timeout=30) as client:
         outcomes = send(planned, client)
@@ -219,8 +233,9 @@ def main():
     print(f"sent in {took:.0f}s ({len(planned) / took:.0f} events/s)")
     for (label, outcome), n in sorted(outcomes.items()):
         print(f"  {label:28s} {outcome:10s} {n}")
-    checks = check_outcomes(outcomes, planned)
-    report = {"interactions": len(rows), "deliveries": len(planned), "seconds": round(took, 1),
+    checks = check_outcomes(outcomes, planned, already)
+    report = {"interactions": len(rows), "deliveries": len(planned), "already_stored": already,
+              "seconds": round(took, 1),
               "outcomes": {f"{l}|{o}": n for (l, o), n in outcomes.items()}}
     if args.wait:
         with psycopg.connect(DSN) as conn:

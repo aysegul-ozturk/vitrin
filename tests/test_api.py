@@ -139,3 +139,21 @@ def test_replay_with_faults_equals_batch(client):
     with psycopg.connect(DSN) as conn:
         users, mismatched = verify_profiles(conn, "app_test", rows)
     assert users == 15 and not mismatched
+
+
+def test_rerunning_a_replay_is_safe(client):
+    """Events stored by an earlier run come back as duplicates, and the checks
+    account for them."""
+    start = datetime(2023, 3, 1)
+    rows = [(f"q{n % 5}", ITEMS[n % len(ITEMS)], start + timedelta(hours=n)) for n in range(60)]
+    planned = plan(rows, Faults(duplicate=0.1, late=0.1, late_shift=10, malformed=0.1, seed=5))
+    first = send(planned[:30], client)
+    assert all(ok for _, ok, _ in check_outcomes(first, planned[:30]))
+    from pipeline.simulator import count_already_stored
+
+    with psycopg.connect(DSN) as conn:
+        already = count_already_stored(conn, "app_test", planned)
+    assert already > 0
+    second = send(planned, client)
+    for name, ok, detail in check_outcomes(second, planned, already):
+        assert ok, f"{name}: {detail}"

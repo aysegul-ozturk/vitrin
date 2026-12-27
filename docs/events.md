@@ -55,6 +55,20 @@ purpose. With five attempts per job, about 0.2^5 = 0.03% of jobs fail every
 attempt; they stay `failed` with their error and `make requeue-failed`
 gives them another round.
 
+Re-running a replay is safe: events already stored by an earlier run are
+answered as duplicates and nothing is written twice. The simulator counts
+them before sending and adjusts its checks.
+
+## Measured on the real Video_Games data
+
+- 2,000 interactions (2,126 deliveries): ~410 events/s, all five checks pass,
+  1,469 profiles match.
+- Full replay after 2023-04-01, 21,847 interactions (23,391 deliveries,
+  478 malformed), started right after the 2,000-event run: ~390 events/s;
+  the 2,000 events from the first run came back as duplicates, all 478
+  malformed events were rejected, no job failed, and all 12,746 profiles
+  matched the one-pass build.
+
 ## Measured on a 4.6M-interaction synthetic database
 
 - 3,000 interactions, 3,193 deliveries (127 repeats, 156 late, 66
