@@ -43,7 +43,10 @@ COMPARISONS = [
     ("recent_popularity", "cooc"),                 # collaborative signal vs popularity
     ("content_text_all", "content_text_last5"),    # paper: last 5 items vs whole history
     ("content_text_last5", "content_fused_last5"), # does the image help? (warm users)
-    ("cooc", "lambdamart"),                        # does learning to rank beat the best generator?
+    ("cooc", "lambdamart"),                        # does learning to rank beat co-occurrence?
+    # Added after the validation run showed recent popularity, not cooc, to be
+    # the strongest single generator; fixed before the test split is run.
+    ("recent_popularity", "lambdamart"),
 ]
 
 
