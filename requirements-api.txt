@@ -10,3 +10,4 @@ pillow>=10
 sentence-transformers>=3.0,<6
 open_clip_torch>=2.24
 pyyaml>=6
+prometheus-client>=0.20

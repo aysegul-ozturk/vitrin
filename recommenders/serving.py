@@ -16,6 +16,7 @@ import numpy as np
 from recommenders.features import FEATURES, ItemTable, build_features, candidates
 from recommenders.generators import Catalog, ContentGenerator, CoocGenerator, PopularityGenerator
 from recommenders.interactions import Snapshot
+from search.timing import stage
 
 MODEL_DIR = Path("data/models")
 SERVING_MODEL = MODEL_DIR / "lambdamart_serving.txt"
@@ -102,15 +103,19 @@ class RecommendService:
                 new.append((item, ts))
         snap = UserOverlay(self.snapshot, user, new) if new else self.snapshot
         known = bool(snap.history.get(user))
-        cands = candidates(self.generators, snap, self.catalog, [user])
-        pairs, X = build_features(snap, self.catalog, self.vectors, self.items, [user], cands)
+        with stage("candidates"):
+            cands = candidates(self.generators, snap, self.catalog, [user])
+        with stage("features"):
+            pairs, X = build_features(snap, self.catalog, self.vectors, self.items, [user], cands)
         if not pairs:
             fallback = self.generators["recent_pop"].recommend(snap, self.catalog, [user], k)[user]
             return known, [self._item(r, s, None) for r, s in fallback]
-        scores = self.booster.predict(X, num_iteration=self.booster.best_iteration or None)
-        order = np.argsort(-scores, kind="stable")[:k]
-        contrib = self.booster.predict(X[order], pred_contrib=True,
-                                       num_iteration=self.booster.best_iteration or None) if explain else None
+        with stage("rank"):
+            scores = self.booster.predict(X, num_iteration=self.booster.best_iteration or None)
+            order = np.argsort(-scores, kind="stable")[:k]
+        with stage("explain"):
+            contrib = self.booster.predict(X[order], pred_contrib=True,
+                                           num_iteration=self.booster.best_iteration or None) if explain else None
         out = []
         for n, idx in enumerate(order):
             reasons = None

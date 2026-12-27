@@ -132,11 +132,36 @@ class Worker:
                 f"from {self.schema}.jobs where status = 'pending'").fetchone()
 
 
+class WorkerMetrics:
+    """Prometheus metrics for the worker on http://<host>:<port>/metrics."""
+
+    def __init__(self, port):
+        from prometheus_client import Counter, Gauge, start_http_server
+
+        self.jobs = Counter("vitrin_jobs_total", "Jobs handled by outcome", ["outcome"])
+        self.pending = Gauge("vitrin_jobs_pending", "Jobs waiting to run")
+        self.oldest = Gauge("vitrin_jobs_oldest_pending_seconds", "Age of the oldest pending job (queue lag)")
+        self.seen = {}
+        start_http_server(port)
+
+    def update(self, worker):
+        for outcome, total in worker.stats.items():
+            delta = total - self.seen.get(outcome, 0)
+            if delta:
+                self.jobs.labels(outcome).inc(delta)
+            self.seen[outcome] = total
+        pending, age = worker.lag()
+        self.pending.set(pending)
+        self.oldest.set(float(age))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--once", action="store_true", help="drain the queue and exit")
     parser.add_argument("--poll", type=float, default=0.5)
     parser.add_argument("--retry-failed", action="store_true", help="requeue jobs marked failed first")
+    parser.add_argument("--metrics-port", type=int, default=int(os.environ.get("VITRIN_WORKER_METRICS_PORT", "9101")),
+                        help="Prometheus metrics port; 0 disables")
     args = parser.parse_args()
 
     pool = ConnectionPool(DSN, min_size=1, max_size=4, open=True)
@@ -147,6 +172,7 @@ def main():
         worker.drain(timeout=3600)
         print(worker.stats)
         return
+    metrics = WorkerMetrics(args.metrics_port) if args.metrics_port else None
     running = True
 
     def stop(*_):
@@ -160,6 +186,8 @@ def main():
     while running:
         if not worker.run_once():
             time.sleep(args.poll)
+        if metrics:
+            metrics.update(worker)
         if time.time() - last_report > 10:
             pending, age = worker.lag()
             print(f"{worker.stats} pending={pending} oldest_pending_s={age:.1f}", flush=True)

@@ -2,7 +2,8 @@
 
     uvicorn api.main:app --port 8000          # or: make api-local / make api
 
-GET  /health
+GET  /health        200 once models are loaded (readiness)
+GET  /metrics       Prometheus metrics
 GET  /search?q=zelda+switch&k=10&system=hybrid
 GET  /recommend?user_id=...&k=10&explain=true
 POST /events   {"event_id", "user_id", "parent_asin", "event_type", "occurred_at"}
@@ -11,8 +12,16 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 
+from api import metrics
 from api.events import Event
+from search.timing import collect, stage
+
+
+def _ms(timings):
+    return {name: round(1000 * seconds, 1) for name, seconds in timings.items()}
 
 
 def create_app(build=None):
@@ -24,10 +33,18 @@ def create_app(build=None):
             app.state.services = build_services()
         else:
             app.state.services = build()
+        metrics.CATALOG.set(len(app.state.services.recommender.catalog.ids))
+        metrics.READY.set(1)
         yield
+        metrics.READY.set(0)
         app.state.services.events.close()
 
     app = FastAPI(title="Vitrin", lifespan=lifespan)
+    app.add_middleware(metrics.MetricsMiddleware)
+
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics():
+        return metrics.metrics_response()
 
     def services():
         return app.state.services
@@ -45,21 +62,28 @@ def create_app(build=None):
         if system is not None and system not in s.search_systems:
             raise HTTPException(400, f"unknown system {system!r}; available: {sorted(s.search_systems)}")
         start = time.perf_counter()
-        name, results = s.search(q, k, system)
+        with collect() as timings:
+            name, results = s.search(q, k, system)
+        metrics.observe_stages("search", timings)
+        metrics.RESULTS.labels("search").observe(len(results))
         return {"query": q, "system": name, "took_ms": round(1000 * (time.perf_counter() - start), 1),
-                "results": results}
+                "timings_ms": _ms(timings), "results": results}
 
     @app.get("/recommend")
     def recommend(user_id: str = Query(min_length=1, max_length=128), k: int = Query(10, ge=1, le=100),
                   explain: bool = True):
         s = services()
         start = time.perf_counter()
-        # New events reach recommendations through the profile the worker
-        # maintains; events not yet processed are reported as pending.
-        profile = s.events.profile(user_id)
-        events = [(item, profile[2]) for item in profile[0]] if profile else []
-        pending = s.events.event_count(user_id) - (profile[1] if profile else 0)
-        known, items = s.recommender.recommend(user_id, events=events, k=k, explain=explain)
+        with collect() as timings:
+            # New events reach recommendations through the profile the worker
+            # maintains; events not yet processed are reported as pending.
+            with stage("profile"):
+                profile = s.events.profile(user_id)
+                pending = s.events.event_count(user_id) - (profile[1] if profile else 0)
+            events = [(item, profile[2]) for item in profile[0]] if profile else []
+            known, items = s.recommender.recommend(user_id, events=events, k=k, explain=explain)
+        metrics.observe_stages("recommend", timings)
+        metrics.RESULTS.labels("recommend").observe(len(items))
         results = []
         for item in items:
             out = s.product(item["parent_asin"], item["score"])
@@ -68,15 +92,24 @@ def create_app(build=None):
             results.append(out)
         return {"user_id": user_id, "known_user": known, "profile_events": profile[1] if profile else 0,
                 "pending_events": pending,
-                "took_ms": round(1000 * (time.perf_counter() - start), 1), "results": results}
+                "took_ms": round(1000 * (time.perf_counter() - start), 1), "timings_ms": _ms(timings),
+                "results": results}
 
     @app.post("/events", status_code=202)
     def add_event(event: Event):
         s = services()
         if event.parent_asin not in s.recommender.catalog.index:
+            metrics.EVENTS.labels("rejected").inc()
             raise HTTPException(422, f"unknown product {event.parent_asin!r}")
         stored = s.events.add(event)
+        metrics.EVENTS.labels("stored" if stored else "duplicate").inc()
         return {"accepted": True, "duplicate": not stored, "event_id": event.event_id}
+
+    @app.exception_handler(RequestValidationError)
+    async def count_rejected(request, exc):
+        if request.url.path == "/events":
+            metrics.EVENTS.labels("rejected").inc()
+        return await request_validation_exception_handler(request, exc)
 
     return app
 

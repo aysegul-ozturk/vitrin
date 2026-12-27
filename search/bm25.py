@@ -17,6 +17,8 @@ from pathlib import Path
 import bm25s
 import psycopg
 
+from search.timing import stage
+
 DSN = os.environ.get("VITRIN_DSN", "postgresql://vitrin:vitrin@localhost:5433/vitrin")
 INDEX_DIR = Path(os.environ.get("VITRIN_INDEX_DIR", "data/indexes/bm25"))
 
@@ -50,11 +52,12 @@ class BM25Search:
 
     def search(self, query, k=10):
         """Ranked list of (parent_asin, score, title), best first."""
-        tokens = bm25s.tokenize([query], stopwords="en", show_progress=False)
-        if not tokens.vocab:  # query had only stopwords
-            return []
-        k = min(k, len(self.ids))
-        docs, scores = self.retriever.retrieve(tokens, k=k, show_progress=False)
+        with stage("bm25"):
+            tokens = bm25s.tokenize([query], stopwords="en", show_progress=False)
+            if not tokens.vocab:  # query had only stopwords
+                return []
+            k = min(k, len(self.ids))
+            docs, scores = self.retriever.retrieve(tokens, k=k, show_progress=False)
         return [
             (self.ids[d], float(s), self.titles[d])
             for d, s in zip(docs[0], scores[0])

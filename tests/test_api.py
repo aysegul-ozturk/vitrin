@@ -157,3 +157,18 @@ def test_rerunning_a_replay_is_safe(client):
     second = send(planned, client)
     for name, ok, detail in check_outcomes(second, planned, already):
         assert ok, f"{name}: {detail}"
+
+
+def test_metrics_and_timings(client):
+    body = client.get("/recommend", params={"user_id": "u1", "k": 3}).json()
+    assert {"candidates", "features", "rank"} <= set(body["timings_ms"])
+    assert "timings_ms" in client.get("/search", params={"q": "zelda"}).json()
+    client.post("/events", json={"event_id": "m1", "user_id": "u1", "parent_asin": "nope",
+                                 "occurred_at": "2023-01-01T00:00:00"})
+    client.post("/events", json={"event_id": "m2", "user_id": "u1"})  # schema error
+    text = client.get("/metrics").text
+    assert 'vitrin_http_requests_total{method="GET",route="/recommend",status="200"}' in text
+    assert 'vitrin_stage_duration_seconds_count{endpoint="recommend",stage="features"}' in text
+    assert 'vitrin_events_total{outcome="rejected"}' in text
+    assert "vitrin_ready 1.0" in text
+    assert 'route="/metrics"' not in text  # scrapes are not counted as traffic
