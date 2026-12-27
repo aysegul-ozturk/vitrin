@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
+.PHONY: load-test load-report benchmark-ann benchmark-search serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -72,14 +72,14 @@ serving-model: ## train the served ranker on data before REPLAY_FROM; later data
 api-local: ## run the API on the host (uses the Apple GPU if available)
 	uvicorn api.main:app --port 8000
 
-api:       ## build and start the API and worker containers (API on localhost:8000)
-	docker compose --profile api up -d --build api worker
+api:       ## API, worker, Prometheus (:9090) and Grafana (:3000); returns when the API is ready
+	docker compose --profile api up -d --build --wait api worker prometheus grafana
 
 api-logs:
 	docker compose logs -f api worker
 
 api-down:
-	docker compose --profile api stop api worker
+	docker compose --profile api stop api worker prometheus grafana
 
 worker:    ## run the job worker on the host
 	python -m pipeline.worker
@@ -92,6 +92,19 @@ simulate-small: ## same with 2,000 interactions
 
 requeue-failed: ## give permanently failed jobs another round, then drain
 	python -m pipeline.worker --retry-failed --once
+
+USERS ?= 20
+DURATION ?= 2m
+load-test: ## Locust: USERS concurrent shoppers for DURATION against localhost:8000
+	locust -f loadtest/locustfile.py --headless -u $(USERS) -r 5 -t $(DURATION) \
+		--host http://localhost:8000 --csv results/load --html results/load.html --only-summary
+	python -m loadtest.report results/load_stats.csv
+
+benchmark-ann: ## HNSW ef_search vs recall and latency
+	python -m search.benchmark ann
+
+benchmark-search: ## p50/p95 and per-stage time for every search system
+	python -m search.benchmark systems
 
 export-pool: ## write unjudged results of all systems to eval/search_pool.csv
 	python -m eval.export_pool

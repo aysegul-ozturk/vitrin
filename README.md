@@ -34,6 +34,7 @@ make recommend          # candidate generators + LambdaMART (docs/recommendation
 make serving-model      # ranker for the API
 make api                # FastAPI + worker on localhost:8000 (docs/api.md)
 make simulate-small     # replay real interactions as events with injected faults (docs/events.md)
+make load-test          # Locust against the API; Grafana on localhost:3000 (docs/observability.md)
 ```
 
 The dataset is the Amazon Reviews 2023 `Video_Games` category (see `docs/decisions/0001-dataset-video-games.md`). Another category: `make reset`, then `make download load dbt CATEGORY=<name>`.
