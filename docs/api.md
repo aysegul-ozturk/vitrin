@@ -21,7 +21,7 @@ models are not downloaded again.
 | Method | Path | What it does |
 |---|---|---|
 | GET | `/health` | loaded search systems, catalog size, snapshot cutoff |
-| GET | `/search?q=&k=10&system=` | search; default system `fusion_full_image` (best NDCG@10 in step 5), any system from `make systems` via `system=` |
+| GET | `/search?q=&k=10&system=` | search; default system `dense_full` (see docs/observability.md for why not `fusion_full_image`), any system from `make systems` via `system=` |
 | GET | `/recommend?user_id=&k=10&explain=true` | LambdaMART over the union of candidates; each result lists up to three features that pushed it up most |
 | POST | `/events` | `{"event_id", "user_id", "parent_asin", "event_type": "purchase"\|"review", "occurred_at"}` → 202 |
 

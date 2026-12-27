@@ -5,7 +5,10 @@ from dataclasses import dataclass
 import psycopg
 
 DSN = os.environ.get("VITRIN_DSN", "postgresql://vitrin:vitrin@localhost:5433/vitrin")
-DEFAULT_SEARCH_SYSTEM = os.environ.get("VITRIN_SEARCH_SYSTEM", "fusion_full_image")  # best NDCG@10 in step 5
+# dense_full, not fusion_full_image (best NDCG@10 in step 5): under load the
+# image side cost p95 970 ms vs 150 ms, for an NDCG@10 gain (+0.031) that
+# was not significant (p = 0.29). See docs/observability.md.
+DEFAULT_SEARCH_SYSTEM = os.environ.get("VITRIN_SEARCH_SYSTEM", "dense_full")
 
 
 @dataclass
@@ -63,7 +66,7 @@ def warm_up(services):
     recommendation computes the item statistics; both belong in startup.
     VITRIN_WARMUP=0 skips it (e.g. on a machine without the encoders).
     """
-    for name in ("fusion_full_image", "fusion_title_image", services.default_search):
-        if name in services.search_systems:  # fusion systems use both text and image encoders
+    for name in (services.default_search, "fusion_full_image"):
+        if name in services.search_systems:  # fusion loads both the text and the image encoder
             services.search_systems[name].search("warm up", k=1)
     services.recommender.recommend("__warm_up__", k=1)
