@@ -3,7 +3,7 @@
   "title": "Vitrin",
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5s",
   "time": {
     "from": "now-15m",
@@ -125,7 +125,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(vitrin_http_requests_total{status=~\"5..\"}[1m])) / clamp_min(sum(rate(vitrin_http_requests_total[1m])), 1e-9)"
+          "expr": "(sum(rate(vitrin_http_requests_total{status=~\"5..\"}[1m])) or vector(0)) / clamp_min(sum(rate(vitrin_http_requests_total[1m])), 1e-9)"
         }
       ],
       "id": 3

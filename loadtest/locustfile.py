@@ -17,6 +17,8 @@ import psycopg
 from locust import HttpUser, between, events, task
 
 DSN = os.environ.get("VITRIN_DSN", "postgresql://vitrin:vitrin@localhost:5433/vitrin")
+# Search system for the 30% "search" share; empty = the API's default
+SEARCH_SYSTEM = os.environ.get("VITRIN_LOAD_SEARCH_SYSTEM", "")
 DATA = {}
 
 
@@ -42,7 +44,10 @@ class Shopper(HttpUser):
 
     @task(3)
     def search(self):
-        self.client.get("/search", params={"q": random.choice(DATA["queries"]), "k": 10}, name="/search")
+        params = {"q": random.choice(DATA["queries"]), "k": 10}
+        if SEARCH_SYSTEM:
+            params["system"] = SEARCH_SYSTEM
+        self.client.get("/search", params=params, name="/search")
 
     @task(1)
     def keyword_search(self):
