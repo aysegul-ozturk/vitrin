@@ -49,4 +49,18 @@ def build_services(dsn=DSN):
     recommender = RecommendService(inter, ids, vecs, vecs.fused(0.5), load_meta(dsn), load_model(),
                                    titles={a: p["title"] for a, p in products.items()})
     default = DEFAULT_SEARCH_SYSTEM if DEFAULT_SEARCH_SYSTEM in systems else next(iter(systems))
-    return Services(systems, default, products, recommender, EventStore(dsn))
+    services = Services(systems, default, products, recommender, EventStore(dsn))
+    warm_up(services)
+    return services
+
+
+def warm_up(services):
+    """Load the encoders and fill the feature caches before the first request.
+
+    Without this the first search loads bge and CLIP (~13 s) and the first
+    recommendation computes the item statistics; both belong in startup.
+    """
+    for name in ("fusion_full_image", "fusion_title_image", services.default_search):
+        if name in services.search_systems:  # fusion systems use both text and image encoders
+            services.search_systems[name].search("warm up", k=1)
+    services.recommender.recommend("__warm_up__", k=1)
