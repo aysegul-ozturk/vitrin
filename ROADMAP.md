@@ -6,6 +6,12 @@ appears.
 
 ## After the MVP
 
+- Serve recent popularity directly to users without history (the ranker
+  loses to it on cold users on both validation and test).
+- Train the ranker on more than one 90-day window, or on a window from the
+  same season as the evaluated period, to reduce seasonal shift.
+- Better candidate generators: the ranker can only reorder what they find.
+
 - Re-ranker over hybrid search candidates (hybrid has the best Recall@50
   but not the best NDCG@10; see docs/evaluation.md).
 - Query rewriting for abbreviations ("zelda botw") with an LLM, compared

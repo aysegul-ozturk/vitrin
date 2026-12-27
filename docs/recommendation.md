@@ -127,3 +127,46 @@ Findings:
 The ranker-vs-recent-popularity comparison was added to the test after this
 run, because recent popularity turned out to be the strongest generator.
 The test split is run once with these settings.
+
+## Results on the test split (42,904 users, 2023 onward), run once
+
+| model | recall@10 | recall@100 | ndcg@10 | ndcg@10 warm | ndcg@10 cold | new-item recall@100 |
+|---|---|---|---|---|---|---|
+| popularity | 0.0069 | 0.0408 | 0.0039 | 0.0034 | 0.0053 | 0 |
+| recent_popularity | 0.0353 | 0.1232 | 0.0195 | 0.0182 | **0.0229** | 0 |
+| cooc | 0.0171 | 0.0631 | 0.0101 | 0.0053 | 0.0229 | 0 |
+| content_text_last5 | 0.0184 | 0.0640 | 0.0106 | 0.0060 | 0.0229 | **0.0325** |
+| content_image_last5 | 0.0160 | 0.0534 | 0.0092 | 0.0041 | 0.0229 | 0.0221 |
+| content_fused_last5 | 0.0183 | 0.0612 | 0.0104 | 0.0056 | 0.0229 | 0.0306 |
+| **lambdamart** | **0.0415** | **0.1314** | **0.0235** | **0.0247** | 0.0204 | 0.0294 |
+
+| baseline | candidate | difference | p |
+|---|---|---|---|
+| popularity | recent_popularity | +0.0156 | 0.0001 |
+| recent_popularity | cooc | -0.0094 | 0.0001 |
+| content_text_all | content_text_last5 | +0.0002 | 0.048 |
+| content_text_last5 | content_fused_last5 | -0.0003 | 0.19 |
+| cooc | lambdamart | +0.0134 | 0.0001 |
+| recent_popularity | lambdamart | +0.0040 | 0.0001 |
+
+What held and what did not:
+
+- **Held**: LambdaMART is the best model (+20% NDCG@10 over recent
+  popularity, +36% for warm users, significant); recency beats all-time
+  popularity; no personalised generator beats recent popularity alone; the
+  image does not improve on text, including for new items (text 3.3% vs
+  image 2.2% recall@100).
+- **Smaller than on validation**: the ranker's gain over recent popularity
+  fell from +54% to +20%. Two likely reasons: the ranker for the test run is
+  trained on October-December 2022, the holiday season, whose purchases
+  differ from January-March; and early stopping kept only 18 trees (75 on
+  validation). Recent popularity itself was stronger in the test period.
+- **Cold users**: the ranker is worse than recent popularity for users
+  without history (0.0204 vs 0.0229), as on validation. Sending cold users
+  to recent popularity, a rule suggested by the validation run, would give
+  about 0.0242 overall by arithmetic on these numbers; it was not applied
+  before the test run, so the reported figure stays 0.0235.
+- **Last 5 vs whole history**: the large validation gap for 21+ items
+  (0.0083 vs 0.0005) shrank to 0.0032 vs 0.0024 on test; with ~430 such
+  users per split this subgroup is too small for a firm conclusion. Overall
+  the difference is tiny and not significant after correction.
