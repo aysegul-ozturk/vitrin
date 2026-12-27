@@ -6,13 +6,11 @@ appears.
 
 ## Planned for step 10 (deploy and CI)
 
-- **MLflow** (local file store, no separate server): log parameters,
-  metrics and the model from `recommenders/experiment.py` and
-  `recommenders/train_serving.py`; register the served ranker and load it
-  in the API by the `champion` alias instead of a file path; in CI, promote
-  a new model to `champion` only if it does not score below the current
-  one. Gives model versioning and rollback. Deferred from step 7 because
-  there are few experiments so far and steps 8-9 close larger gaps.
+- **MLflow**: done, see `docs/mlops.md`. Two changes from this plan: the
+  API image reads the champion exported to `data/models/` (MLflow stays
+  out of the image; the registry alias works for local runs), and the
+  promotion gate runs in `make serving-model`, where the data is; CI tests
+  the gate on a temporary registry.
 - **Streamlit demo** (planned in the MVP tech table, so not new scope): a
   thin client of the API with three views:
   1. search: one query, two systems side by side (e.g. bm25 vs

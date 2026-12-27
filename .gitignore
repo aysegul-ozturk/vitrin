@@ -236,3 +236,7 @@ dbt/dbt_packages/
 dbt/logs/
 logs/
 dbt/.user.yml
+
+# MLflow tracking store and artifacts
+mlruns/
+mlflow.db

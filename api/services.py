@@ -36,12 +36,26 @@ def load_products(dsn=DSN):
     return {a: {"title": t, "image_url": u, "price": float(p) if p is not None else None} for a, t, u, p in rows}
 
 
+def load_ranker():
+    """The served ranker: from the MLflow registry if VITRIN_MODEL_URI is a
+    models:/ URI (local runs), otherwise from data/models/ (the Docker image,
+    filled by `make export-champion`)."""
+    from recommenders.serving import load_model
+
+    uri = os.environ.get("VITRIN_MODEL_URI", "")
+    if uri.startswith("models:/"):
+        from recommenders.tracking import load_ranker as from_registry
+
+        return from_registry(uri)
+    return load_model()
+
+
 def build_services(dsn=DSN):
     from pipeline.store import EventStore
     from recommenders.experiment import load_meta
     from recommenders.interactions import Interactions
     from recommenders.item_vectors import ItemVectors
-    from recommenders.serving import RecommendService, load_model
+    from recommenders.serving import RecommendService
     from search.systems import build_systems
 
     systems = build_systems(dsn)
@@ -49,7 +63,7 @@ def build_services(dsn=DSN):
     inter = Interactions.load(dsn)
     ids = sorted(set(inter.items))
     vecs = ItemVectors.load(ids)
-    booster, cutoff = load_model()
+    booster, cutoff = load_ranker()
     recommender = RecommendService(inter, ids, vecs, vecs.fused(0.5), load_meta(dsn), booster,
                                    titles={a: p["title"] for a, p in products.items()}, cutoff=cutoff)
     default = DEFAULT_SEARCH_SYSTEM if DEFAULT_SEARCH_SYSTEM in systems else next(iter(systems))

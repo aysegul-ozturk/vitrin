@@ -28,6 +28,7 @@ import numpy as np
 import psycopg
 
 from eval.metrics import hit_rate_at_k, ndcg_at_k, recall_at_k
+from recommenders import tracking
 from recommenders.features import FEATURES, ItemTable, build_features, candidates
 from recommenders.generators import Catalog, ContentGenerator, CoocGenerator, PopularityGenerator, fill
 from recommenders.interactions import DSN, Interactions, Snapshot, split_dates
@@ -291,6 +292,12 @@ def main():
     (out / f"recommend_{args.split}.json").write_text(json.dumps(
         {"split": args.split, "report": report, "significance": sig,
          "importances": [(f, float(v)) for f, v in importances]}, indent=2))
+    params = {"split": args.split, "snapshot": f"{cutoff:%Y-%m-%d}", "users": len(users),
+              "max_train_users": args.max_train_users, "ranker": model is not None}
+    with tracking.run("recommendation-experiments", run_name=args.split, params=params):
+        tracking.log_metrics(tracking.flatten_report(report))
+        for path in (out / f"recommend_{args.split}.md", out / f"recommend_{args.split}.json"):
+            tracking.log_artifact(path)
     log("done")
 
 

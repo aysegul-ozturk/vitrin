@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: load-test load-report benchmark-ann benchmark-search serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
+.PHONY: models export-champion rollback mlflow-ui load-test load-report benchmark-ann benchmark-search serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -66,8 +66,21 @@ recommend-test: ## final numbers on the test split; run once, after choosing on 
 	python -m recommenders.experiment --split test
 
 REPLAY_FROM ?= 2023-04-01
-serving-model: ## train the served ranker on data before REPLAY_FROM; later data is replayed as events
+serving-model: ## train, evaluate on the next 90 days, register; promote to @champion if not worse
 	python -m recommenders.train_serving --cutoff $(REPLAY_FROM)
+
+models:    ## list registered ranker versions and the champion
+	python -m recommenders.tracking versions
+
+export-champion: ## write the champion to data/models/ (what the API image reads)
+	python -m recommenders.tracking export
+
+rollback:  ## make an earlier version the champion: make rollback V=3
+	python -m recommenders.tracking promote $(V)
+	python -m recommenders.tracking export
+
+mlflow-ui: ## browse runs and models at http://localhost:5001
+	mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db --port 5001
 
 api-local: ## run the API on the host (uses the Apple GPU if available)
 	uvicorn api.main:app --port 8000
