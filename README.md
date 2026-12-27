@@ -9,9 +9,12 @@ CLIP, pgvector), a LambdaMART recommender, a FastAPI service with an event
 pipeline that tolerates faults, MLflow model promotion and monitoring.
 Every model is compared with a baseline, with significance tests.
 
-<!-- demo GIF: make gif IN=<recording> writes docs/assets/demo.gif, then uncomment:
-![Vitrin demo](docs/assets/demo.gif)
--->
+![Vitrin demo: BM25 vs dense search, recommendations with reasons, a live purchase changing the list](docs/assets/demo.gif)
+
+The demo (`make api`, then localhost:8501): two search systems side by
+side, a user's history and recommendations with the features behind
+each, and a purchase sent as an event that changes the list within a
+second. [MP4 version](docs/assets/demo.mp4).
 
 ## Results
 

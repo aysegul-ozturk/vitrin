@@ -36,15 +36,16 @@ appears.
 - Holdout results and sensitivity checks in `docs/evaluation.md`: only
   "the image helps a title-only text" holds under all grade maps.
 
-## Step 12 (presentation): done except the recording
+## Step 12 (presentation): done
 
 - `docs/system-design.md` written from the system as built, with the
   architecture diagram (Mermaid, renders on GitHub), request paths,
   data model, failure handling, decisions, scaling and limits.
 - README rewritten around results, architecture and running it;
   `make help` lists every target.
-- Demo GIF: `make gif IN=<screen recording>`; the README line is ready
-  and commented out until the file exists.
+- Demo GIF and MP4 in `docs/assets/`, cut from a screen recording of the
+  Streamlit demo (browser bar cropped, idle parts removed, 1.25× speed);
+  `make gif IN=<recording>` makes a new one.
 
 ## Planned for step 12 (presentation)
 
