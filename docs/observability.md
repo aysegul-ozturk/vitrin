@@ -116,5 +116,54 @@ code: search and recommendations share the API process and its cores,
 and CLIP no longer takes them. The interaction is only visible under
 load.
 
-Open: /search p95 sits exactly at the budget; `make benchmark-ann` shows
-how much ef_search can be lowered for the remaining HNSW query.
+### Search systems on the Mac (Apple GPU), single requests (`make benchmark-search`)
+
+| system | p50 | p95 | mean per stage |
+|---|---|---|---|
+| bm25 | 0.9 ms | 2.1 ms | bm25 0.9 |
+| dense_full | 23.6 ms | 37.7 ms | encode 16.5, ann 9.2 |
+| hybrid | 27.5 ms | 40.2 ms | encode 16.0, ann 11.0, bm25 1.6 |
+| fusion_full_image | 88.7 ms | 116.5 ms | encode 38.1, ann 41.8, rescore 9.3 |
+
+On the GPU every system fits the budget for a single request; in Docker
+(CPU only) the encoders are several times slower, which is what pushed
+fusion over budget under load. For `dense_full` the query encoder is
+about two thirds of the time.
+
+### HNSW ef_search vs recall (`make benchmark-ann`, 200 catalog items as queries)
+
+| table | k | ef_search | recall@k | p50 | p95 |
+|---|---|---|---|---|---|
+| text_full | 10 | 10 | 0.944 | 2.9 ms | 5.0 ms |
+| text_full | 10 | 40 | 0.977 | 3.8 ms | 6.5 ms |
+| text_full | 10 | 80 | 0.984 | 4.4 ms | 6.8 ms |
+| text_full | 10 | 160 | 0.991 | 6.4 ms | 10.2 ms |
+| text_full | 100 | 100 | 0.950 | 6.1 ms | 10.8 ms |
+| text_full | 100 | 400 | 0.990 | 12.7 ms | 21.9 ms |
+| image_clip | 10 | 40 | 0.978 | 4.8 ms | 7.1 ms |
+| image_clip | 100 | 400 | 0.993 | 14.1 ms | 23.7 ms |
+
+**Decision: keep ef_search at 100 for top-10 queries.** Going down to 40
+would save 1-3 ms and lose about 1 point of recall; the query encoder, not
+the index, dominates `dense_full`. The index is not the place to optimise.
+
+### Fusion with fewer candidates (`VITRIN_FUSION_DEPTH=50 make eval-search`)
+
+| system | depth 200 | depth 50 |
+|---|---|---|
+| fusion_full_image NDCG@10 | 0.886 | 0.862 (judged@10 0.96) |
+| fusion_title_image NDCG@10 | 0.849 | 0.836 (judged@10 0.97) |
+| fusion_full_image vs dense_full | +0.030, p = 0.29 | +0.007, p = 0.84 |
+
+Fusion needs its deep candidate lists to be worth anything: at depth 50
+(ef_search 100 per side) it is no better than `dense_full`, and at depth
+200 it costs two encoders and two deep HNSW queries. Both settings point to
+the same choice. (A few depth-50 results were never judged and count as
+not relevant, so its scores are slightly pessimistic.)
+
+### Remaining levers, not applied
+
+For search in Docker the query encoder is the cost. Options for later:
+fewer torch threads per request under concurrency, a quantised or smaller
+encoder, caching embeddings of repeated queries, or a GPU host. None is
+needed for the current budget.
