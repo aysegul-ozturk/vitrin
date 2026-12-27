@@ -26,7 +26,7 @@ services:
     environment:
       VITRIN_DSN: postgresql://vitrin:vitrin@db:5432/vitrin
       VITRIN_DEVICE: cpu
-      VITRIN_TORCH_THREADS: ${VITRIN_TORCH_THREADS:-}   # empty = PyTorch default (all cores)
+      VITRIN_TORCH_THREADS: ${VITRIN_TORCH_THREADS:-1}   # one thread per encoder call; see docs/observability.md
       HF_HUB_OFFLINE: "1"   # use the models already downloaded on the host
     volumes:
       - ./data:/app/data

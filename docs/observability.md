@@ -121,6 +121,32 @@ rests on the slowest ~28; Docker runs in a VM on the laptop and shares
 cores with Locust; and concurrent PyTorch calls on the CPU each try to use
 every core. Latency is reported over several runs from here on.
 
+**Thread cap experiment.** Two runs per setting, each started right after
+a restart with the expanded warm-up (30 searches, 20 recommendations):
+
+| setting | /search p50 | /search p95 | /recommend p50 | /recommend p95 |
+|---|---|---|---|---|
+| PyTorch default (all cores), run 1 | 71 ms | 140 ms | 37 ms | 83 ms |
+| PyTorch default (all cores), run 2 | 68 ms | 130 ms | 35 ms | 66 ms |
+| `VITRIN_TORCH_THREADS=1`, run 1 | 49 ms | 110 ms | 35 ms | 70 ms |
+| `VITRIN_TORCH_THREADS=1`, run 2 | 48 ms | 110 ms | 35 ms | 74 ms |
+
+With one thread per call, search gets faster at the median (-30%) as well
+as at p95 (-20%), and the two runs agree. Concurrent encoder calls that
+each claim every core were slowing each other down; a short query is
+too small to gain from intra-op parallelism. Recommendation does not use
+PyTorch and is unchanged. The warm-up also removed the cold-start spike:
+neither post-restart run shows the 1.4 s encode peak seen before.
+
+**Decision: `VITRIN_TORCH_THREADS` defaults to 1 in docker-compose.**
+Concurrency comes from serving several requests at once, not from
+splitting one small query across cores.
+
+**Final numbers for step 9** (20 users, Docker on an M1 Pro laptop):
+search p95 110 ms, recommend p95 ~70 ms, events p95 22 ms, BM25 p95
+~20 ms; all within budget, no failures. The absolute budget check is
+repeated on a dedicated VM in step 10.
+
 **Decision: the default search system is `dense_full`.** It drops the
 CLIP encoder, the second HNSW query and the rescoring step; search p95
 fell from 970 to 150 ms. In step 5 the image side added +0.031 NDCG@10
