@@ -73,8 +73,10 @@ def serving_cutoff(inter):
 
 
 class RecommendService:
-    def __init__(self, inter, ids, vecs, fused, meta, booster, titles=None):
-        self.cutoff = serving_cutoff(inter)
+    def __init__(self, inter, ids, vecs, fused, meta, booster, titles=None, cutoff=None):
+        # The base snapshot ends at the model's training cutoff; interactions
+        # after it are not known to the API until they arrive as events.
+        self.cutoff = cutoff or serving_cutoff(inter)
         self.snapshot = Snapshot(inter, self.cutoff)
         self.catalog = Catalog(ids, set(ids))
         self.vectors = (vecs.text, vecs.image, fused)
@@ -136,9 +138,11 @@ def save_model(booster, cutoff, path=SERVING_MODEL):
 
 
 def load_model(path=SERVING_MODEL):
+    """(booster, cutoff) for the served ranker."""
     import lightgbm as lgb
+    from datetime import datetime
 
     booster = lgb.Booster(model_file=str(path))
     meta = json.loads(path.with_suffix(".json").read_text())
     booster.best_iteration = meta.get("best_iteration") or 0
-    return booster
+    return booster, datetime.fromisoformat(meta["cutoff"])
