@@ -65,6 +65,46 @@ Cases the first rules did not cover, decided before the second audit:
 - Event Pokémon codes for other games: 0. Pokémon trading cards: 1.
 - Holders and hooks for headsets: 0; a carrying case made for a headset: 1.
 
+## Decisions added in round 3 (holdout pool, step 11)
+
+The holdout set has query kinds the first 47 did not. Decided before
+labelling and before any holdout result:
+
+- Retro hardware ("gamecube controller", "sega genesis mini"): 2 the item,
+  including renewed and third-party replicas; 1 games or accessories for that
+  system and other mini consoles; 0 otherwise. "n64 games", "playstation 1
+  games": 2 games for that system; 1 its consoles and accessories.
+- Attribute queries ("wired controller for nintendo switch", "silent
+  mechanical keyboard"): 2 the item type with the attribute; 1 the item type
+  when the attribute is missing or cannot be told from the listing; 0 another
+  item type. Prices are not shown to the labeller, so price words ("cheap",
+  "under 20 dollars") are not checked.
+- "games like X", "something like minecraft": 2 games in the same genre or
+  style, including other games of the series; 1 the named game itself (the
+  user has it) and loosely related games; 0 non-games.
+- Need-based vague queries ("relaxing game after work", "game for a long
+  flight", "a game to play with my girlfriend", "games to improve reflexes"):
+  2 a game that clearly fits the need (cozy, portable, co-op, fast-paced);
+  1 a game that fits only partly, or gaming hardware that supports the need
+  (a travel case for a long flight); 0 non-gaming items.
+- Gift queries ("stocking stuffer for gamers", "cheap gift for nintendo
+  fan"): 2 small gaming items, gift cards, merchandise, games for the named
+  fan; 1 large hardware (consoles) and items for another fan base; 0
+  non-gaming items.
+- Setup queries ("upgrade my gaming setup"): 2 peripherals and setup
+  hardware (monitors, headsets, keyboards, chairs, lights, stands); 1 games;
+  0 non-gaming items.
+- Problem queries ("my kid broke his controller", "something to keep my
+  controller charged"): 2 what solves it (a controller; chargers, docks,
+  battery packs, charging cables); 1 related parts and accessories; 0
+  otherwise.
+- Queries naming a group of people ("ps4 games for girls", "games for
+  someone new to gaming"): no assumptions about the group's taste; 2 games for
+  the named platform (or any accessible game), 1 accessories, 0 otherwise.
+- "best games of all time", "long game with a good story", "competitive
+  online game", "scary game": 2 games widely known to fit; 1 games that fit
+  partly; 0 non-games.
+
 ## Revision history
 
 1. First pass: 460 judgments made with an LLM from `eval/search_pool.csv`.
@@ -72,5 +112,9 @@ Cases the first rules did not cover, decided before the second audit:
 3. Rules revised after discussing the disagreements: console bundles containing the game became 2; genre accessories for the wrong platform became 1; Dex dropped to 0 for "open world rpg". Accessories of the searched item (a charger for "ps5 dualsense controller", a decal for "zelda botw") stay 1 on purpose: if they counted as the target, the metric could not see the main BM25 failure, accessories outranking the product itself. 27 judgments changed. Agreement with the same 51 human grades is now 75% exact and 100% relevant-vs-not.
 
 4. Round 2: 1,356 new results from the dense, CLIP, fusion, hybrid and popularity systems were labelled with the same rules plus the round-2 decisions above (787 grade 2, 458 grade 1, 111 grade 0). The second human audit samples only these new judgments, so its agreement rate is not biased by the earlier rule revision.
+
+5. Round 3 (step 11): 5,830 results for the 153 holdout queries, labelled in
+   a chat session with the rules above, including the round-3 decisions. Audit
+   round 3 samples only these.
 
 Because the rules were revised after seeing the audit, the 75% is optimistic. A fresh audit on judgments the human has not seen yet (`python -m eval.audit_labels` skips already audited pairs) gives an unbiased estimate.

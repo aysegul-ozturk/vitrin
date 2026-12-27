@@ -183,7 +183,7 @@ Plan, fixed before the holdout results exist:
    quadratic kappa with the human is not lower than the session labels'
    (0.60); otherwise the pool is labelled in a chat session as before.
 2. **Audit round 3.** 100 judgments sampled from the holdout pool, graded
-   blind by the human (`make audit ROUND=3`). Reported next to the results.
+   blind by the human (`make audit ROUND=3 N=100`). Reported next to the results.
 3. **Comparisons.** The same six pairs as in step 5, NDCG@10, paired
    randomization test, on the holdout set only (`--set holdout`).
    Bonferroni over six tests: significant if p < 0.0083.
@@ -194,3 +194,28 @@ Plan, fixed before the holdout results exist:
    recall. Each is reported whatever the outcome.
 5. **Robustness.** Each conclusion is rechecked with the lenient and
    strict grade maps.
+
+### Step 1 outcome: the local judge failed the bar
+
+The judge was run free and locally (Ollama, `qwen2.5:7b`, prompt
+`30d08310cebb`) on the 101 audited pairs (`make judge-audit JUDGE=ollama`,
+answers in `eval/llm_judge_audit.csv`):
+
+| labels | pairs | exact | relevant vs not | kappa | quadratic kappa [95% CI] |
+|---|---|---|---|---|---|
+| chat session | 101 | 78% | 98% | 0.57 | 0.60 [0.35, 0.81] |
+| local judge (qwen2.5:7b) | 101 | 47% | 78% | 0.07 | 0.14 [-0.02, 0.30] |
+
+The two intervals do not overlap, so this is not noise: a 7B model does
+not follow the guidelines well enough. By the pre-registered rule, the
+holdout pool was labelled in a chat session as before. A paid judge with a
+larger model (`JUDGE=anthropic`) was not tried, to keep the project free;
+the script is ready for it.
+
+The holdout pool has 5,830 new pairs, labelled with the round-3 rules
+added to `eval/labeling_guidelines.md` (retro, attribute, "games like X",
+need-based vague queries, gifts, setups and problems). Grade counts:
+2,280 × 2, 2,727 × 1, 823 × 0. The share of 1s is high because need-based
+queries ("something to keep my controller charged") return many items that
+are in the right category but miss the need. `search_judgments.csv` now
+holds 7,652 judgments, all with `labeler = claude-chat`.

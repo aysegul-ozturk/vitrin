@@ -129,8 +129,8 @@ export-pool: ## write unjudged results of all systems to eval/search_pool.csv
 	python -m eval.export_pool
 
 ROUND ?=
-audit:     ## hand-grade a random sample of the newest judgments (new round: make audit ROUND=3)
-	python -m eval.audit_labels --pool $(if $(ROUND),--round $(ROUND))
+audit:     ## hand-grade a random sample of the newest judgments (new round: make audit ROUND=3 N=100)
+	python -m eval.audit_labels --pool $(if $(ROUND),--round $(ROUND)) $(if $(N),--n $(N))
 
 agreement: ## LLM labels vs the human audit: exact, kappa, quadratic kappa with CIs
 	python -m eval.agreement
