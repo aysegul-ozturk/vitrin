@@ -1,0 +1,102 @@
+query,parent_asin,judge_grade,session_grade,human_grade,round,model,prompt
+gta 5 ps4,B01AGX8U1Q,2,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+open world rpg,B08GTGW93M,2,0,0,1,ollama/qwen2.5:7b,30d08310cebb
+gameboy advance games,B00181K3ZC,1,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+mechanical keyboard for gaming,B07DRT1Y4L,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+racing game for kids,B002F87WFG,0,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+gift for 10 year old gamer,B00SBV927M,2,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+steering wheel for racing games,B0B4BJCB6G,1,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+spider-man ps5,B00GX2GV5M,0,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+gaming headset with mic for ps4,B07M9KJF4M,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+ps4 controller charger,B08H2CJFSS,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+gaming headset with mic for ps4,B07WFSVL2R,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+nintendo switch carrying case,B01N226BBW,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+racing game for kids,B08JM3D6M2,1,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+co-op games for two players,B0787H2KLY,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+spider-man ps5,B000A8NXAG,0,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+god of war ps4,B074T7MTCX,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+minecraft xbox one,B0764RLHGK,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+gift for 10 year old gamer,B07HZ4XM4S,1,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+ps2 memory card,B09PD1KDLC,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+ps5 dualsense controller,B09FG45DTJ,1,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+elden ring ps5,B09R3HR7NY,1,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+super smash bros ultimate switch,B07DJ5KTCZ,1,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+fifa 22 xbox series x,B0976G3MQ3,0,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+vr headset games,B09S6VY97V,2,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+pokemon sword,B081HZSVMC,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+screen protector nintendo switch lite,B07Y1ZSB83,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+gaming mouse rgb,B08PC1TN3P,1,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+horror games,B01DZGUCTO,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+gta 5 ps4,B00PXWDYDU,2,2,1,1,ollama/qwen2.5:7b,30d08310cebb
+god of war ps4,B07B44P67Q,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+sports games,B003ZW9TC0,1,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+halo infinite,B085DS9XNX,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+pokemon sword,B08DDJ4LLF,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+mechanical keyboard for gaming,B07DRP8BM5,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+zelda botw,B076RR25V3,1,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+cod black ops,B00ACMO8AO,1,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+pokemon sword,B07QT9SRL7,2,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+the last of us part 2,B07DLS9N8V,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+fighting games switch,B08MBHXVPX,1,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+vr headset games,B07T7TZWTR,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+horror games,B086DGKSZJ,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+co-op games for two players,B001CH80VG,1,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+vr headset games,B09K6DN75F,2,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+gran turismo 7,B000ENN9AQ,0,1,2,1,ollama/qwen2.5:7b,30d08310cebb
+fighting games switch,B00TKLFES8,1,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+mario kart 8 deluxe,B07KL85W67,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+sports games,B00523TV8W,2,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+nintendo switch carrying case,B07B4VQ3L4,1,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+xbox wireless headset,B003O6EEN6,1,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+animal crossing new horizons,B0947FG5GF,1,1,1,1,ollama/qwen2.5:7b,30d08310cebb
+minecraft xbox one,B07KL9DGCN,1,2,2,1,ollama/qwen2.5:7b,30d08310cebb
+ps5 dualsense controller,B08TGWQF7Q,0,1,1,2,ollama/qwen2.5:7b,30d08310cebb
+switch pro controller,B095WNXTJV,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+elden ring ps5,B0C3LV65CW,0,0,0,2,ollama/qwen2.5:7b,30d08310cebb
+gameboy advance games,B010VXSX6I,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+the last of us part 2,B013Q0ZTM4,2,1,1,2,ollama/qwen2.5:7b,30d08310cebb
+joy-con charging dock,B07TZRF4J6,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+gaming headset with mic for ps4,B01MQXZBCQ,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+memory card for switch,B07YBJ49S2,0,0,0,2,ollama/qwen2.5:7b,30d08310cebb
+sports games,B0017Q4DGI,2,2,1,2,ollama/qwen2.5:7b,30d08310cebb
+ps4 controller charger,B07H2CLD9W,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+nintendo switch carrying case,B0827RDL93,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+spider-man ps5,B07CF39KWH,1,1,1,2,ollama/qwen2.5:7b,30d08310cebb
+gift for 10 year old gamer,B09NY4Q3TZ,0,1,2,2,ollama/qwen2.5:7b,30d08310cebb
+gaming headset with mic for ps4,B079J8B7S9,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+spider-man ps5,B07TD6YYYS,2,1,1,2,ollama/qwen2.5:7b,30d08310cebb
+ps5 dualsense controller,B08S6YBFFV,0,1,2,2,ollama/qwen2.5:7b,30d08310cebb
+nintendo ds lite charger,B002NZNGYW,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+horror games,B00001ZWUQ,0,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+the last of us part 2,B07YCSNYRC,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+nintendo ds lite charger,B002TK1PQC,0,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+gift for 10 year old gamer,B0043380KM,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+ps2 memory card,B002E6J824,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+racing game for kids,B002JTX62O,0,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+halo infinite,B00D781W3Q,1,1,1,2,ollama/qwen2.5:7b,30d08310cebb
+screen protector nintendo switch lite,B07WDKHTP6,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+elden ring ps5,B0933MQT6F,2,0,0,2,ollama/qwen2.5:7b,30d08310cebb
+call of duty modern warfare,B082SGKDPB,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+gift for 10 year old gamer,B08NTML8NR,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+super smash bros ultimate switch,B07B1M7KK4,0,1,2,2,ollama/qwen2.5:7b,30d08310cebb
+nintendo ds lite charger,B09XFCZQ9T,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+nintendo 64 controller,B07Q6ZBMWP,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+gaming mouse rgb,B08DNHXLJR,0,1,2,2,ollama/qwen2.5:7b,30d08310cebb
+red dead redemption 2,B00WY2MSP2,2,1,1,2,ollama/qwen2.5:7b,30d08310cebb
+screen protector nintendo switch lite,B085RB1WRD,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+fifa 22 xbox series x,B00KQXKULK,0,1,1,2,ollama/qwen2.5:7b,30d08310cebb
+vr headset games,B0BZTYDCV2,1,1,2,2,ollama/qwen2.5:7b,30d08310cebb
+nintendo 64 controller,B0046CZX78,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+cod black ops,B00BJI0U5W,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+open world rpg,B07ZPF625Q,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+nintendo switch carrying case,B07GX72ZGY,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+joy-con charging dock,B0B7DNL1M7,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+mechanical keyboard for gaming,B07RWLNTNG,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+fighting games switch,B07WSPNMYJ,0,0,2,2,ollama/qwen2.5:7b,30d08310cebb
+fighting games switch,B094B4CT7Q,0,0,2,2,ollama/qwen2.5:7b,30d08310cebb
+gran turismo 7,B000034DC7,0,1,1,2,ollama/qwen2.5:7b,30d08310cebb
+gift for 10 year old gamer,B07PDD9QQN,0,1,2,2,ollama/qwen2.5:7b,30d08310cebb
+fifa 22 xbox series x,B0976LH2HG,0,1,1,2,ollama/qwen2.5:7b,30d08310cebb
+nintendo ds lite charger,B09PNLR5ZN,1,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+sports games,B07XVQYTZS,2,2,2,2,ollama/qwen2.5:7b,30d08310cebb
+headset for xbox series x without wires,B01LXMR3QV,0,1,1,2,ollama/qwen2.5:7b,30d08310cebb
