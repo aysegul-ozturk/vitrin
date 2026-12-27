@@ -26,6 +26,16 @@ appears.
   through the outbox and worker and shows the list before and after. The
   API gained `/users/examples` and `/users/{id}/history` for it. Deployed
   with the live demo; the README GIF and video in step 12 come from it.
+## Step 11 (evaluation quality): done
+
+- Label agreement with kappa and bootstrap intervals (`make agreement`).
+- A scripted LLM judge (`eval/llm_judge.py`); the free local model failed
+  the bar (quadratic kappa 0.14 vs 0.60), so labels stay chat-made.
+- 153 pre-registered holdout queries, labelled (5,830 pairs) but not
+  audited: the audit round was discarded.
+- Holdout results and sensitivity checks in `docs/evaluation.md`: only
+  "the image helps a title-only text" holds under all grade maps.
+
 ## Planned for step 12 (presentation)
 
 - **Final system design document** (`docs/system-design.md`), written from

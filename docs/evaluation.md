@@ -247,3 +247,73 @@ problems) are not covered by the round 1-2 audits either. What remains:
   kept only if it survives both.
 - The fix, if this project goes further: a blind audit by someone who
   knows the products, with an "unsure, skip" option.
+
+### Holdout results (153 queries)
+
+`make eval-search SET=holdout` and `make eval-search-sensitivity`. NDCG@10:
+
+| system | as labelled | lenient (1→2) | strict (1→0) | recall@50 (as labelled) |
+|---|---|---|---|---|
+| bm25 | 0.675 | 0.912 | 0.507 | 0.536 |
+| bm25_pop | 0.690 | 0.919 | 0.525 | 0.543 |
+| dense_title | 0.724 | 0.893 | 0.602 | 0.537 |
+| dense_full | 0.771 | 0.925 | 0.662 | 0.569 |
+| clip_image | 0.620 | 0.835 | 0.461 | 0.451 |
+| fusion_title_image | 0.788 | 0.942 | 0.679 | 0.624 |
+| **fusion_full_image** | **0.809** | **0.957** | **0.702** | 0.634 |
+| hybrid | 0.774 | 0.945 | 0.644 | **0.705** |
+
+Strict scores 148 queries: 5 queries have no grade-2 product, so they
+have no ideal ranking under that map.
+
+Paired randomization test on NDCG@10, Bonferroni threshold p < 0.0083
+(difference, p):
+
+| comparison | as labelled | lenient | strict | holds under all three |
+|---|---|---|---|---|
+| bm25 → bm25_pop | +0.015, 0.0001 | +0.007, 0.015 | +0.018, 0.006 | no |
+| bm25 → dense_full | +0.096, 0.0002 | +0.012, 0.58 | +0.156, 0.0001 | no |
+| dense_title → dense_full | +0.048, 0.010 | +0.032, 0.062 | +0.061, 0.005 | no |
+| dense_title → fusion_title_image | +0.065, 0.0002 | +0.049, 0.0005 | +0.077, 0.0009 | **yes** |
+| dense_full → fusion_full_image | +0.038, 0.026 | +0.032, 0.020 | +0.040, 0.059 | no |
+| dense_full → hybrid | +0.003, 0.86 | +0.020, 0.11 | −0.018, 0.40 | no |
+
+**Against the pre-registered expectations:**
+
+1. *Dense beats BM25*: confirmed with the labels as given and with strict
+   grades, **not** with lenient grades (+0.012, p = 0.58). Both systems
+   find products in the right area; dense's advantage is in putting the
+   exact target (grade 2) above related items (grade 1). That is exactly
+   the 1-vs-2 line where the labels are least certain, so by the rule
+   this conclusion is not kept as robust. Part of the lenient result is a
+   ceiling effect: with every 1 counted as 2, all systems score 0.84–0.96
+   and differences shrink.
+2. *The image helps a title-only text*: **confirmed**, and the only
+   comparison significant under all three grade maps. On the development
+   set it was p = 0.048 and would not have passed Bonferroni; the holdout
+   set settles it.
+3. *The image adds little on top of full text*: about +0.035 under every
+   map, never significant (p 0.02–0.06). Consistent with "a small gain at
+   most"; 153 queries are not enough to tell.
+4. *Hybrid trades NDCG for recall*: half confirmed. Hybrid has the best
+   recall@50 (0.705 vs 0.569 for dense_full), but no NDCG loss could be
+   measured (differences of both signs, all p > 0.1). Recall was not
+   tested for significance.
+
+**Other findings:**
+
+- fusion_full_image has the highest NDCG@10 under all three maps, so it
+  stays the default search system. hybrid stays the candidate generator
+  where recall matters.
+- Full text hurts title+platform queries (dense_full 0.751 vs
+  dense_title 0.891): long descriptions mention many platforms, which
+  blurs the platform in the query. Fusion with the image recovers most of
+  it (0.907).
+- Vague, need-based queries are the weakest type for every system
+  (0.47–0.61 as labelled). None of the systems understands a need yet.
+
+**Caveats.** The holdout labels were not audited (see above), and every
+conclusion rests on LLM labels whose agreement with a non-expert human is
+roughly 0.60. The image result is the only one that survives the
+sensitivity check; the rest should be read as "likely, depending on how
+strictly relevance is defined".
