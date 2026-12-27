@@ -135,11 +135,12 @@ audit:     ## hand-grade a random sample of the newest judgments (new round: mak
 agreement: ## LLM labels vs the human audit: exact, kappa, quadratic kappa with CIs
 	python -m eval.agreement
 
-judge-audit: ## run the scripted LLM judge on the audited pairs and compare with the human
-	python -m eval.llm_judge audit
+JUDGE ?= ollama
+judge-audit: ## scripted LLM judge on the audited pairs vs the human (JUDGE=ollama|anthropic)
+	python -m eval.llm_judge audit --backend $(JUDGE)
 
-judge-pool: ## label eval/search_pool.csv with the scripted judge (needs ANTHROPIC_API_KEY)
-	python -m eval.llm_judge pool
+judge-pool: ## label eval/search_pool.csv with the scripted judge (JUDGE=ollama|anthropic)
+	python -m eval.llm_judge pool --backend $(JUDGE)
 
 label:     ## hand-label search results for eval/search_queries.txt
 	python -m eval.label_search

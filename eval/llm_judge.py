@@ -11,7 +11,12 @@ so anyone with an API key can regenerate the labels, and it is measured the
 same way as the session labels: against the human grades in
 eval/search_audit.csv (`audit` command, Cohen's kappa).
 
-Needs ANTHROPIC_API_KEY. Model: VITRIN_JUDGE_MODEL (default below).
+Two backends:
+- anthropic (default): needs ANTHROPIC_API_KEY; API usage is billed per token,
+  separately from a Claude subscription. Model: VITRIN_JUDGE_MODEL.
+- ollama: a local open model, free, e.g. `ollama pull qwen2.5:7b`, then
+  `--backend ollama --model qwen2.5:7b`. Slower and usually weaker; the
+  `audit` command measures how much weaker.
 Every answer is cached in eval/llm_judge_cache.jsonl, keyed by model,
 prompt version and pair, so reruns are free and an interrupted run resumes.
 """
@@ -115,6 +120,22 @@ class AnthropicJudge:
         return "".join(block.text for block in response.content if getattr(block, "type", "") == "text")
 
 
+class OllamaJudge:
+    """A local model served by Ollama (http://localhost:11434)."""
+
+    def __init__(self, model, url=os.environ.get("OLLAMA_URL", "http://localhost:11434")):
+        import httpx
+
+        self.model, self.http = model, httpx.Client(base_url=url, timeout=300)
+
+    def __call__(self, system, user):
+        response = self.http.post("/api/chat", json={
+            "model": self.model, "stream": False, "options": {"temperature": 0, "num_ctx": 8192},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
+        response.raise_for_status()
+        return response.json()["message"]["content"]
+
+
 def judge(rows, ask, model=MODEL, cache=None, retries=2, log=print):
     """rows: dicts with query, parent_asin, title (+ store, features).
     Returns {(query, asin): grade}. Cached pairs are not sent again."""
@@ -207,6 +228,9 @@ def pool_command(ask, model, args):
     rows = [r for r in pool if r["parent_asin"] not in judged.get(r["query"], {})]
     if args.limit:
         rows = rows[:args.limit]
+    if not rows:
+        print(f"nothing to judge: every pair in {POOL_FILE} is already judged (run make export-pool first)")
+        return
     if args.dry_run:
         q = rows[0]["query"]
         print(system_prompt()[:1500], "\n...\n\n" + user_prompt(q, [r for r in rows if r["query"] == q][:BATCH]))
@@ -232,12 +256,18 @@ def _counts(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["audit", "pool"])
-    parser.add_argument("--model", default=MODEL)
+    parser.add_argument("--backend", default="anthropic", choices=["anthropic", "ollama"])
+    parser.add_argument("--model", default=None, help=f"default: {MODEL} (anthropic), qwen2.5:7b (ollama)")
     parser.add_argument("--limit", type=int, help="pool: only the first N pairs")
     parser.add_argument("--dry-run", action="store_true", help="pool: print the prompt, call nothing")
     args = parser.parse_args()
-    ask = None if args.dry_run else AnthropicJudge(args.model)
-    {"audit": audit_command, "pool": pool_command}[args.command](ask, args.model, args)
+    if args.backend == "ollama":
+        model = args.model or "qwen2.5:7b"
+        ask, label = (None if args.dry_run else OllamaJudge(model)), f"ollama/{model}"
+    else:
+        model = args.model or MODEL
+        ask, label = (None if args.dry_run else AnthropicJudge(model)), model
+    {"audit": audit_command, "pool": pool_command}[args.command](ask, label, args)
 
 
 if __name__ == "__main__":
