@@ -59,14 +59,27 @@ def build_services(dsn=DSN):
     return services
 
 
-def warm_up(services):
-    """Load the encoders and fill the feature caches before the first request.
+def warm_up(services, n_queries=30, n_users=20):
+    """Run realistic traffic before the first request is accepted.
 
-    Without this the first search loads bge and CLIP (~13 s) and the first
-    recommendation computes the item statistics; both belong in startup.
-    VITRIN_WARMUP=0 skips it (e.g. on a machine without the encoders).
+    One query per encoder was not enough: in a load test right after a
+    restart, encode p95 reached ~1.4 s for the first minute (PyTorch on the
+    CPU prepares kernels and buffers per input length on first use) and the
+    first recommendations filled caches. Queries of different lengths and a
+    mix of known and unknown users cover that. VITRIN_WARMUP=0 skips it
+    (e.g. on a machine without the encoders).
     """
-    for name in (services.default_search, "fusion_full_image"):
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "eval" / "search_queries.txt"
+    queries = [line.strip() for line in path.read_text().splitlines()
+               if line.strip() and not line.startswith("#")] if path.exists() else []
+    queries = (queries or ["warm up"])[:n_queries]
+    for name in dict.fromkeys((services.default_search, "fusion_full_image")):
         if name in services.search_systems:  # fusion loads both the text and the image encoder
-            services.search_systems[name].search("warm up", k=1)
-    services.recommender.recommend("__warm_up__", k=1)
+            for q in queries if name == services.default_search else queries[:3]:
+                services.search_systems[name].search(q, k=10)
+    users = list(services.recommender.snapshot.history)[:n_users // 2] + \
+        [f"__warm_up_{n}__" for n in range(n_users // 2)]
+    for user in users:
+        services.recommender.recommend(user, k=10)
