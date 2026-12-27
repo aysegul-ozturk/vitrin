@@ -158,6 +158,12 @@ the 101 pairs a human graded blind:
   because pairs of one query are not independent.
 - Round 1 is optimistic (the rules were revised after it); round 2 is the
   unbiased estimate.
+- The human grader is not a gaming expert. Most grades were given with
+  care, but some products the grader did not know may be graded
+  inconsistently. So the human grades are a noisy reference, not ground
+  truth, and the agreement figures are rough. Noise in the reference
+  usually pulls kappa down, so the true agreement could be somewhat higher
+  or lower; the data cannot say which.
 
 Because the error is one-sided, it could favour some systems: a system
 that returns more "1 by the LLM, 2 by the human" items (accessories, other
