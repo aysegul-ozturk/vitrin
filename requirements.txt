@@ -12,5 +12,7 @@ torch>=2.2
 sentence-transformers>=3.0,<6
 open_clip_torch>=2.24
 scipy>=1.11
+# macOS: LightGBM needs OpenMP, which pip does not install. In a conda env:
+# `conda install -c conda-forge llvm-openmp` (or `brew install libomp`).
 lightgbm>=4.3
 pyyaml>=6
