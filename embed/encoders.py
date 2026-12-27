@@ -34,9 +34,24 @@ def mps_works():
         return False
 
 
+def limit_cpu_threads():
+    """VITRIN_TORCH_THREADS caps the threads one PyTorch call uses on the CPU.
+
+    By default every call may use all cores; in the API several requests
+    encode at once, each asking for every core, and they slow each other
+    down (oversubscription). Unset keeps PyTorch's default."""
+    import torch
+
+    n = os.environ.get("VITRIN_TORCH_THREADS")
+    if n:
+        torch.set_num_threads(int(n))
+
+
 def best_device():
     """VITRIN_DEVICE=cpu|mps|cuda overrides the automatic choice."""
     import torch
+
+    limit_cpu_threads()
 
     if os.environ.get("VITRIN_DEVICE"):
         return os.environ["VITRIN_DEVICE"]

@@ -105,6 +105,22 @@ dominated (p95 ~109 ms).
 | /search?system=bm25 | 7 ms | 21 ms | 38 ms | yes |
 | /events | 8 ms | 25 ms | 35 ms | yes |
 
+**Repeated runs** (same settings, `dense_full`, warm container unless noted):
+
+| run | /search p50 | /search p95 | /recommend p50 | /recommend p95 |
+|---|---|---|---|---|
+| 1 | 72 ms | 150 ms | 36 ms | 74 ms |
+| 2, right after a restart | 89 ms | 330 ms | 45 ms | 190 ms |
+| 3 | 74 ms | 180 ms | 40 ms | 99 ms |
+| 4 | 81 ms | 270 ms | 43 ms | 130 ms |
+
+Medians are stable and well inside the budget; p95 for search moves
+between 150 and 330 ms. The first single run was the best of four and is
+not representative. Reasons: a 2-minute run has ~560 searches, so p95
+rests on the slowest ~28; Docker runs in a VM on the laptop and shares
+cores with Locust; and concurrent PyTorch calls on the CPU each try to use
+every core. Latency is reported over several runs from here on.
+
 **Decision: the default search system is `dense_full`.** It drops the
 CLIP encoder, the second HNSW query and the rescoring step; search p95
 fell from 970 to 150 ms. In step 5 the image side added +0.031 NDCG@10

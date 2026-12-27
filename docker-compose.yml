@@ -26,6 +26,7 @@ services:
     environment:
       VITRIN_DSN: postgresql://vitrin:vitrin@db:5432/vitrin
       VITRIN_DEVICE: cpu
+      VITRIN_TORCH_THREADS: ${VITRIN_TORCH_THREADS:-}   # empty = PyTorch default (all cores)
       HF_HUB_OFFLINE: "1"   # use the models already downloaded on the host
     volumes:
       - ./data:/app/data
