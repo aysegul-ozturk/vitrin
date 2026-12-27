@@ -53,9 +53,29 @@ class ItemTable:
             if m.get("price") is not None:
                 self.price[row] = float(m["price"])
             self.has_description[row] = float(bool(m.get("has_description")))
+        self._has_image = None
+
+    def has_image(self, image_matrix):
+        if self._has_image is None or len(self._has_image) != len(image_matrix):
+            self._has_image = image_matrix.any(axis=1).astype(np.float32)
+        return self._has_image
 
 
 def snapshot_item_arrays(snapshot, catalog):
+    """Item popularity, age and recency arrays for a snapshot, computed once
+    per (snapshot, catalog) and cached on the snapshot: the API builds
+    features for one user per request, and this loop over every item would
+    otherwise dominate its latency. A UserOverlay shares its base
+    snapshot's cache, since per-user events do not change item statistics."""
+    cache = snapshot.__dict__.setdefault("_item_arrays", {}) if not hasattr(snapshot, "_base") \
+        else snapshot._base.__dict__.setdefault("_item_arrays", {})
+    key = id(catalog)
+    if key not in cache:
+        cache[key] = _item_arrays(snapshot, catalog)
+    return cache[key]
+
+
+def _item_arrays(snapshot, catalog):
     n = len(catalog.ids)
     pop = np.zeros(n, np.float32)
     recent = np.zeros(n, np.float32)
@@ -89,7 +109,7 @@ def build_features(snapshot, catalog, vectors, items, users, cands, chunk=200_00
             if p >= 0:
                 platform_counts[n, p] = c
     pop, recent, age, since = snapshot_item_arrays(snapshot, catalog)
-    has_image = vectors[1].any(axis=1).astype(np.float32)
+    has_image = items.has_image(vectors[1])
 
     pairs, pu, pi, src = [], [], [], []
     for n, u in enumerate(users):
