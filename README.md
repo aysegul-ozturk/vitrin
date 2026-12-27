@@ -33,8 +33,9 @@ make vectors            # text + image embeddings into pgvector
 make search Q="zelda botw" S=hybrid
 make eval-search        # all search systems on the labelled queries
 make recommend          # candidate generators + LambdaMART (docs/recommendation.md)
-make serving-model      # ranker for the API
-make api                # FastAPI + worker on localhost:8000 (docs/api.md)
+make serving-model      # train, evaluate, register; promote to @champion if not worse (docs/mlops.md)
+make api                # API :8000, worker, demo :8501, Grafana :3000 (docs/api.md)
+make share              # public https link to the demo while it runs (decision 0003)
 make simulate-small     # replay real interactions as events with injected faults (docs/events.md)
 make load-test          # Locust against the API; Grafana on localhost:3000 (docs/observability.md)
 ```

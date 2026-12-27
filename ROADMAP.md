@@ -4,7 +4,16 @@ Scope is frozen after step 6: no new features go into the MVP. Ideas go
 here and are picked up only after step 12, or when a measured need
 appears.
 
-## Planned for step 10 (deploy and CI)
+## Step 10 (deploy and CI): done, with a changed deploy goal
+
+- **Deploy**: no always-on server (decision 0003: free hosts either lack
+  the memory the encoders need or had no capacity). Instead: one-command
+  stack (`make api`), CI that builds both images, and `make share` for a
+  public link to the demo on demand.
+- **CI**: GitHub Actions runs dbt build, the tests and an evaluation smoke
+  run on synthetic data, and builds the API and demo images.
+
+## Step 10 details (MLflow, demo)
 
 - **MLflow**: done, see `docs/mlops.md`. Two changes from this plan: the
   API image reads the champion exported to `data/models/` (MLflow stays
