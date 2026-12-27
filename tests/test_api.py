@@ -94,3 +94,17 @@ def test_bad_events_are_rejected(client):
     assert client.post("/events", json={**good, "occurred_at": "not a date"}).status_code == 422
     assert client.post("/events", json={k: v for k, v in good.items() if k != "user_id"}).status_code == 422
     assert client.post("/events", json={**good, "event_type": "click"}).status_code == 422
+
+
+def test_item_features_do_not_depend_on_request_order(client):
+    """An overlay user's later cutoff must not leak into the shared item cache."""
+    from recommenders.features import _item_arrays, snapshot_item_arrays
+
+    late = {"event_id": "e9", "user_id": "late", "parent_asin": "i2", "occurred_at": "2030-01-01T00:00:00"}
+    client.post("/events", json=late)
+    client.get("/recommend", params={"user_id": "late", "k": 3})  # first request fills the cache
+    service = client.app.state.services.recommender
+    cached = snapshot_item_arrays(service.snapshot, service.catalog)
+    fresh = _item_arrays(service.snapshot, service.catalog)
+    for a, b in zip(cached, fresh):
+        np.testing.assert_array_equal(a, b)

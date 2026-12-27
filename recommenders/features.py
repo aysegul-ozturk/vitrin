@@ -62,16 +62,19 @@ class ItemTable:
 
 
 def snapshot_item_arrays(snapshot, catalog):
-    """Item popularity, age and recency arrays for a snapshot, computed once
-    per (snapshot, catalog) and cached on the snapshot: the API builds
-    features for one user per request, and this loop over every item would
-    otherwise dominate its latency. A UserOverlay shares its base
-    snapshot's cache, since per-user events do not change item statistics."""
-    cache = snapshot.__dict__.setdefault("_item_arrays", {}) if not hasattr(snapshot, "_base") \
-        else snapshot._base.__dict__.setdefault("_item_arrays", {})
+    """Item popularity, age and recency arrays, computed once per (snapshot,
+    catalog) and cached: the API builds features for one user per request,
+    and this loop over every item would otherwise dominate its latency.
+
+    A UserOverlay adds one user's new events and may move the cutoff
+    forward; item statistics always come from its base snapshot, measured
+    at the base cutoff, so the result never depends on which request filled
+    the cache first."""
+    base = getattr(snapshot, "_base", snapshot)
+    cache = base.__dict__.setdefault("_item_arrays", {})
     key = id(catalog)
     if key not in cache:
-        cache[key] = _item_arrays(snapshot, catalog)
+        cache[key] = _item_arrays(base, catalog)
     return cache[key]
 
 
