@@ -4,7 +4,7 @@ CATEGORY ?= Video_Games
 DATA_DIR ?= data
 AMAZON_URL = https://mcauleylab.ucsd.edu/public_datasets/data/amazon_2023/raw
 
-.PHONY: serving-model api api-local api-logs api-down recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
+.PHONY: serving-model api api-local api-logs api-down worker simulate simulate-small requeue-failed recommend recommend-quick recommend-test db download sample reset load dbt eval index images embed load-vectors vectors systems search label export-pool audit eval-search test all
 
 db:        ## start Postgres + pgvector on localhost:5433
 	docker compose up -d db
@@ -65,20 +65,33 @@ recommend-quick: ## same on 3,000 sampled users, to check the pipeline (~2 min)
 recommend-test: ## final numbers on the test split; run once, after choosing on val
 	python -m recommenders.experiment --split test
 
-serving-model: ## train the ranker the API serves (data/models/lambdamart_serving.txt)
-	python -m recommenders.train_serving
+REPLAY_FROM ?= 2023-04-01
+serving-model: ## train the served ranker on data before REPLAY_FROM; later data is replayed as events
+	python -m recommenders.train_serving --cutoff $(REPLAY_FROM)
 
 api-local: ## run the API on the host (uses the Apple GPU if available)
 	uvicorn api.main:app --port 8000
 
-api:       ## build and start the API container on localhost:8000
-	docker compose --profile api up -d --build api
+api:       ## build and start the API and worker containers (API on localhost:8000)
+	docker compose --profile api up -d --build api worker
 
 api-logs:
-	docker compose logs -f api
+	docker compose logs -f api worker
 
 api-down:
-	docker compose --profile api stop api
+	docker compose --profile api stop api worker
+
+worker:    ## run the job worker on the host
+	python -m pipeline.worker
+
+simulate:  ## replay everything after REPLAY_FROM with injected faults, then verify
+	python -m pipeline.simulator --wait
+
+simulate-small: ## same with 2,000 interactions
+	python -m pipeline.simulator --limit 2000 --wait
+
+requeue-failed: ## give permanently failed jobs another round, then drain
+	python -m pipeline.worker --retry-failed --once
 
 export-pool: ## write unjudged results of all systems to eval/search_pool.csv
 	python -m eval.export_pool

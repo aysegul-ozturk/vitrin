@@ -15,6 +15,7 @@ COPY requirements-api.txt .
 RUN pip install -r requirements-api.txt
 
 COPY api/ api/
+COPY pipeline/ pipeline/
 COPY search/ search/
 COPY recommenders/ recommenders/
 COPY embed/ embed/

@@ -33,5 +33,17 @@ services:
     ports:
       - "8000:8000"
 
+  worker:
+    profiles: ["api"]
+    build: .
+    command: ["python", "-m", "pipeline.worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      VITRIN_DSN: postgresql://vitrin:vitrin@db:5432/vitrin
+      VITRIN_WORKER_FAIL_RATE: ${VITRIN_WORKER_FAIL_RATE:-0}   # fault injection, off by default
+    restart: unless-stopped
+
 volumes:
   pgdata:

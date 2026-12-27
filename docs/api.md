@@ -43,11 +43,12 @@ curl "localhost:8000/recommend?user_id=demo&k=5"   # now based on that purchase
   a repeated event returns `"duplicate": true` and changes nothing. Unknown
   products, missing fields, bad timestamps and unknown event types are
   rejected with 422.
-- **Events take effect on the next request.** The base snapshot is built
-  from `marts.fct_interactions` at startup; a user's stored events are added
-  to that user's history per request (`recommenders/serving.py`,
-  `UserOverlay`). Item statistics (popularity, recency) stay as of startup;
-  step 8 adds the worker that maintains profiles incrementally.
+- **Events reach recommendations through the worker.** The base snapshot
+  is built from `marts.fct_interactions` up to the served model's cutoff;
+  the worker turns stored events into user profiles, which are added to
+  that user's history per request (`recommenders/serving.py`,
+  `UserOverlay`). Item statistics stay as of the cutoff. See
+  docs/events.md.
 - **Explanations** come from LightGBM's per-feature contributions
   (`pred_contrib`, TreeSHAP) for the returned items.
 - **Latency.** Item-level feature arrays are computed once per snapshot and

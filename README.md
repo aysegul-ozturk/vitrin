@@ -32,7 +32,8 @@ make search Q="zelda botw" S=hybrid
 make eval-search        # all search systems on the labelled queries
 make recommend          # candidate generators + LambdaMART (docs/recommendation.md)
 make serving-model      # ranker for the API
-make api                # FastAPI on localhost:8000 (docs/api.md)
+make api                # FastAPI + worker on localhost:8000 (docs/api.md)
+make simulate-small     # replay real interactions as events with injected faults (docs/events.md)
 ```
 
 The dataset is the Amazon Reviews 2023 `Video_Games` category (see `docs/decisions/0001-dataset-video-games.md`). Another category: `make reset`, then `make download load dbt CATEGORY=<name>`.
