@@ -219,3 +219,25 @@ need-based vague queries, gifts, setups and problems). Grade counts:
 queries ("something to keep my controller charged") return many items that
 are in the right category but miss the need. `search_judgments.csv` now
 holds 7,652 judgments, all with `labeler = claude-chat`.
+
+### Step 2 outcome: no audit of the holdout labels
+
+The round-3 audit was run (100 pairs) but discarded: the grader did not
+know many of the games and said afterwards that those grades were given at
+random. Random grades measure nothing, so the result (exact 59%, quadratic
+kappa 0.31) is not reported as agreement and the rows were removed from
+`eval/search_audit.csv` (they are still in git history, commit 8356519).
+No replacement audit was done.
+
+This is a deviation from the plan, and it leaves the holdout labels
+unverified by a human. The new query types (needs, gifts, setups,
+problems) are not covered by the round 1-2 audits either. What remains:
+
+- The holdout labels follow the same guidelines and labeller as the
+  development labels, whose audited agreement is the figure above.
+- Known direction of the error: in rounds 1-2 the LLM graded 1 where the
+  human graded 2. The lenient and strict grade maps (step 5 of the plan)
+  test whether the conclusions depend on that line, so a conclusion is
+  kept only if it survives both.
+- The fix, if this project goes further: a blind audit by someone who
+  knows the products, with an "unsure, skip" option.
