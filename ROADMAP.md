@@ -24,6 +24,29 @@ appears.
   step 12 are recorded from it. Streamlit over React: pure Python, about
   half a day, and the project's weight is on the backend and ML.
 
+## Planned for step 12 (presentation)
+
+- **Final system design document** (`docs/system-design.md`), written from
+  the system as built, replacing the step 1 draft in `docs/design.md` as
+  the main reference:
+  - architecture diagram, left to right: raw data, dbt layers, embeddings
+    and indexes, candidate generation and ranking, API, events, worker,
+    monitoring;
+  - request paths with measured latency per stage (search, recommend,
+    events) and the offline paths (batch build, training, evaluation);
+  - data model: schemas and tables, keys, what is recomputed and when;
+  - consistency and failure handling: idempotency, transactional outbox,
+    at-least-once jobs, late and malformed events, readiness;
+  - the decisions and their alternatives (Postgres + pgvector vs a vector
+    database, jobs table vs Kafka, LambdaMART vs neural rankers, single VM
+    vs Kubernetes), each with the measurement or constraint behind it;
+  - scaling: capacity of the current setup from the step 9 load tests, and
+    what would change at 10x and 100x traffic or catalog size (read
+    replicas, multiple API processes, sharded or dedicated ANN index,
+    message queue, feature store, online learning);
+  - known limits and open problems from the evaluations.
+  Doubles as preparation for system design interviews.
+
 ## After the MVP
 
 - Serve recent popularity directly to users without history (the ranker
