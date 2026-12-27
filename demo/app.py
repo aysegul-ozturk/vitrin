@@ -75,7 +75,7 @@ def money(price):
 
 
 def product_card(item, badge=None, show_score=True):
-    image, text = st.columns([1, 4])
+    image, text = st.columns([1, 9], vertical_alignment="top")
     if item.get("image_url"):
         image.image(item["image_url"], width=64)
     title = item.get("title") or item["parent_asin"]

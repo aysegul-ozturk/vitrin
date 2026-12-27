@@ -89,7 +89,7 @@ api:       ## API, worker, demo (:8501), Prometheus (:9090), Grafana (:3000); re
 	docker compose --profile api up -d --build --wait api worker demo prometheus grafana
 
 demo:      ## run the Streamlit demo on the host against the API (default http://localhost:8000)
-	streamlit run demo/app.py
+	streamlit run demo/app.py --client.toolbarMode=viewer
 
 api-logs:
 	docker compose logs -f api worker
